@@ -1,5 +1,5 @@
 <!-- 檔案用途：讓第一次使用的人能選取與採用共用方法。所在層：公開入口。主要關聯：docs/ADOPTION.md、TECHNICAL.md、skills/。 -->
-# Agent Work Methods
+# Agent Verification Skills
 
 把接手專案、找 bug、審查和檢查介面的方法，裝成可以各自取用的小工具箱。選一個需要的 skill，連同整個資料夾放進你的工具支援的位置；它先看你的專案規則，再協助完成工作。
 
@@ -9,9 +9,11 @@
 | --- | --- |
 | [awm-onboarding](skills/awm-onboarding/SKILL.md) | 找到入口與檢查 / Repository orientation |
 | [awm-debugging](skills/awm-debugging/SKILL.md) | 重現問題並檢查根因 / Root-cause investigation |
-| [awm-review-evidence](skills/awm-review-evidence/SKILL.md) | 審查與證據對應版本 / Review and evidence |
+| [awm-review-evidence](skills/awm-review-evidence/SKILL.md) | 審查與證據對應版本（可攜行為手冊） / Portable review-evidence playbook |
 | [awm-frontend-review](skills/awm-frontend-review/SKILL.md) | 實際操作與失敗恢復 / User-journey verification |
 | [awm-skill-safety](skills/awm-skill-safety/SKILL.md) | 外部 skill 的完整影響 / External skill inspection |
+
+> **Compatibility & Boundary Note**: The 5 `skills/awm-*` directory names and skill IDs are preserved unchanged for downstream lockfile compatibility. `awm-review-evidence` is a **portable behavioral playbook** (how to tie review findings and checks to a source revision); for **deterministic, fail-closed GitHub PR enforcement and merged-history auditing**, use [`sunpochin/reviewlatch`](https://github.com/sunpochin/reviewlatch).
 
 ## 開始使用
 
@@ -44,6 +46,14 @@ python3 -m unittest discover -s tests -v
 ```
 
 `bun run check` is an optional maintainer shortcut for the same commands. Checks validate packaging and representative failures; they do not measure agent quality or certify a skill as safe.
+
+## Companion Ecosystem (3-Layer Agent Reliability Suite)
+
+| Layer | Repository | Focus |
+| --- | --- | --- |
+| 1. Behavioral Methodology | [`sunpochin/agent-verification-skills`](https://github.com/sunpochin/agent-verification-skills) | Five portable verification playbooks (`awm-*`) for onboarding, debugging, review evidence, frontend checks, and skill safety (this repo) |
+| 2. Session Continuity | [`sunpochin/antigravity-session-radar`](https://github.com/sunpochin/antigravity-session-radar) | Sub-second session discovery, safety-gated parallel resume, and `O(1)` auto-archiving |
+| 3. Delivery Enforcement | [`sunpochin/reviewlatch`](https://github.com/sunpochin/reviewlatch) | Fail-closed GitHub PR gate, read-only `audit-history`, merge-head lock, and cross-vendor review loop SSOT |
 
 ## 授權 / License
 

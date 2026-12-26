@@ -8,8 +8,10 @@
 Clone or download the collection at an exact revision you review. Record its URL and commit in your dependency record. A branch name or moving `latest` reference is not immutable.
 
 ```sh
-git clone https://github.com/sunpochin/agent-work-methods.git
+git clone https://github.com/sunpochin/agent-verification-skills.git
 ```
+
+The repository name is **Agent Verification Skills**, while the five `skills/awm-*` directory names and skill IDs remain unchanged for downstream lockfile compatibility.
 
 Inspect the selected commit and changes before copying. This guide does not silently trust the current branch tip or install every skill.
 
@@ -28,6 +30,8 @@ Copy `SKILL.md`, `references/`, `LICENSE` and `NOTICE.md` together. The skill ha
 ## Keep decisions local
 
 Point the agent to actual project instructions, commands, data boundaries, failure contracts and acceptance criteria. No new configuration schema or policy document is required. Do not overwrite existing rules with this collection's maintainer AGENTS.md or turn an example, preference or prior approval from another project into authority.
+
+If you need deterministic, fail-closed GitHub PR enforcement or a read-only audit of merged PR history (beyond the portable `awm-review-evidence` behavioral playbook), pair this collection with [`sunpochin/reviewlatch`](https://github.com/sunpochin/reviewlatch).
 
 ## Update deliberately
 

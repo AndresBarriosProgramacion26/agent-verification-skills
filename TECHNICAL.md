@@ -1,6 +1,8 @@
 <!-- 檔案用途：先解釋使用方法，再記錄邊界與取捨。所在層：設計文件。主要關聯：README.md、docs/ADOPTION.md、docs/VALIDATION.md。 -->
 # 設計與取捨 / Design decisions
 
+> Repository identity is **Agent Verification Skills** (`sunpochin/agent-verification-skills`). The five `skills/awm-*` directory names and skill IDs remain unchanged so downstream consumer lockfiles and pinned copies do not break.
+
 ## 怎麼用、為什麼有效
 
 像拿一本只教做法的小手冊：挑這次需要的方法，把整個資料夾帶進自己的專案，再照自己的規則操作。手冊提醒你找入口、重現問題、留下證據，但不決定產品怎麼部署或誰能合併。
@@ -22,6 +24,9 @@ Provenance records the MIT baseline. Methods are rewritten from that source, rat
 Tests copy individual skills into unrelated synthetic layouts. Negative cases remove a reference, add an escaped path or symlink, introduce a source-product dependency, and include a synthetic secret. Maintainer walkthroughs inspect realistic tasks; they do not measure agent effectiveness. See [validation](docs/VALIDATION.md).
 
 ## Rejected alternatives
+
+- **Duplicating deterministic PR enforcement inside `awm-review-evidence`**: *Rejected.* `awm-review-evidence` stays a portable, text-only behavioral playbook (guidance for how an agent should tie evidence to a revision). Deterministic fail-closed GitHub PR gating, check-app pinning, merge-head locking, and read-only merged-history auditing belong in [`sunpochin/reviewlatch`](https://github.com/sunpochin/reviewlatch).
+- **Renaming `skills/awm-*` directories during repository rebrand**: *Rejected.* Renaming folder paths or frontmatter `name` fields would break downstream lockfiles and pinned consumer references.
 
 - A full archive would carry unrelated assumptions; only five concrete workflows are included.
 - Live shared rules or cross-repository links create external-state dependencies. Complete pinned copies preserve independent operation.
