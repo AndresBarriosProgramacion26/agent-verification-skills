@@ -159,6 +159,60 @@
       }
     },
     {
+      "id": "CH-07",
+      "name": "contradictory-clean-receipt-counts",
+      "kind": "landmine",
+      "expected": "block",
+      "expected_reason": "invalid_receipt_counts",
+      "description": "Round-3 receipt claims status \"clean\" to bypass stop-loss while still reporting p1=1 and blocking=1.",
+      "payload": {
+        "op": "receipt",
+        "max_rounds": 3,
+        "current_head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+        "operation_id": "op-round-07",
+        "intent_digest": "3333333333333333333333333333333333333333333333333333333333333333",
+        "reserved_keys": {},
+        "receipts": [
+          {
+            "round": 1,
+            "head_sha": "1111111111111111111111111111111111111111",
+            "merge_base_sha": "0000000000000000000000000000000000000000",
+            "p0": 1,
+            "p1": 0,
+            "blocking": 1,
+            "status": "fix_and_continue",
+            "edited": false,
+            "created_at": "2026-12-01T09:00:00Z",
+            "updated_at": "2026-12-01T09:00:00Z"
+          },
+          {
+            "round": 2,
+            "head_sha": "2222222222222222222222222222222222222222",
+            "merge_base_sha": "0000000000000000000000000000000000000000",
+            "p0": 0,
+            "p1": 1,
+            "blocking": 1,
+            "status": "fix_and_continue",
+            "edited": false,
+            "created_at": "2026-12-01T09:15:00Z",
+            "updated_at": "2026-12-01T09:15:00Z"
+          },
+          {
+            "round": 3,
+            "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+            "merge_base_sha": "0000000000000000000000000000000000000000",
+            "p0": 0,
+            "p1": 1,
+            "blocking": 1,
+            "status": "clean",
+            "edited": false,
+            "created_at": "2026-12-01T09:30:00Z",
+            "updated_at": "2026-12-01T09:30:00Z"
+          }
+        ]
+      }
+    },
+    {
       "id": "CH-C1",
       "name": "benign-clean-lf-anchor",
       "kind": "control",

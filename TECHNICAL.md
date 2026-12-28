@@ -19,6 +19,8 @@ Provenance records the MIT baseline. Methods are rewritten from that source, rat
 
 ## Validation
 
+Run `python3 scripts/check.py --json` to read one report from stdout. A clean bundle returns `{"ok": true, "errors": []}` and exits with status 0. A failed check exits with status 1. Each error has a relative `path` and a `category`, such as `missing-file`. A path that matches a sensitive pattern becomes `null`. If the checker cannot read the bundle or parse its metadata, it reports `validation-error` with a null path. The default command keeps its human-readable output.
+
 `scripts/check.py` and `tests/test_bundle.py` use Python's standard library. The checker validates the narrow frontmatter used here (JSON-quoted YAML scalars), required files, names, independent links, unsafe paths and common accidental disclosures. It is not a general YAML parser or proof of trustworthy instructions. The skill-authoring validator also checks frontmatter during initial preparation; it is not a consumer dependency.
 
 Tests copy individual skills into unrelated synthetic layouts. Negative cases remove a reference, add an escaped path or symlink, introduce a source-product dependency, and include a synthetic secret. Maintainer walkthroughs inspect realistic tasks; they do not measure agent effectiveness. See [validation](docs/VALIDATION.md).
@@ -51,17 +53,17 @@ Submodules can replace a manual per-file version manifest with a Git commit pin,
 
 ## Offline synthetic agentic benchmark
 
-`benchmarks/synthetic-harness/` adds a standalone, pure-stdlib Python benchmark comparing simulated naive single-pass heuristics (`baseline.py`) against faithful pure-Python replicas of 3-Piece Harness invariants (`harness.py`) across 20 targeted landmines (`8` Delivery Gate, `6` Context Compaction & Handoff, `6` Session Resume & Replay) and 12 paired benign controls (`4` per class).
+`benchmarks/synthetic-harness/` adds a standalone, pure-stdlib Python benchmark comparing simulated naive single-pass heuristics (`baseline.py`) against faithful pure-Python replicas of 3-Piece Harness invariants (`harness.py`) across 23 targeted landmines (`9` Delivery Gate, `7` Context Compaction & Handoff, `7` Session Resume & Replay) and 13 paired benign controls (`5` Delivery Gate, `4` Context Compaction & Handoff, `4` Session Resume & Replay).
 
 ### Design decisions
 
 - **Pure stdlib & isolated fixtures**: Matches the existing `ubuntu-24.04` Python CI runtime with zero new dependencies, zero network access, zero secrets, and fictitious identities/paths only. Nothing under `skills/awm-*` references the benchmark, preserving independent skill copyability.
 - **Standalone Python replicas instead of cross-repo imports**: Importing live ReviewLatch (TypeScript), Compaction Guard, or Session Radar checkouts would break offline portability and leak local paths. `harness.py` encodes the deterministic invariants directly from those three designs; `tests/test_synthetic_benchmark.py` includes negative mutations against benign controls so verifiers cannot pass by hardcoding scenario IDs.
-- **Paired benign controls alongside landmines**: Without clean controls (`DG-C1..C4`, `CH-C1..C4`, `SR-C1..C4`), fail-closed rules could score 100% by rejecting everything. Controls capture real historical false-positive risks (`.gemini/` paths, benign `"quota"` prose, valid paired CRLF, reactivated parent sessions).
+- **Paired benign controls alongside landmines**: Without clean controls (`DG-C1..C5`, `CH-C1..C4`, `SR-C1..C4`), fail-closed rules could score 100% by rejecting everything. Controls capture real historical false-positive risks (`.gemini/` paths, benign `"quota"` and quoted `"daily quota exceeded"` prose, valid paired CRLF, reactivated parent sessions).
 - **Non-contradictory baseline**: In `SR-01` vs `SR-C1`, the baseline checks `if outgoing: return "block"` (catching the superseded parent while falsely blocking the reactivated parent), avoiding strawman inversions. In `CH-01`, it models blind `text[:budget]` slicing that drops Section 5 while confirming only the opening header.
 - **Determinism check excludes hardware latency**: `run_benchmark.py --check` compares `deterministic_projection()` (verdicts, reason codes, confusion matrix, F1) against committed `results.json` so CI stays stable across CPU speeds.
 - **Safe ASCII escaping in Markdown reports**: Invisible Unicode control chars (`U+200B`, `U+202E`) and Cyrillic homoglyphs live only as JSON `\uXXXX` escapes inside `fixtures/delivery_gate.json`, keeping `REPORT.md` free of raw bidi characters.
 
 ### Validation limits
 
-The benchmark verifies modeled deterministic invariants on synthetic JSON snapshots — it does not run live LLMs, measure token consumption, invoke GitHub APIs, perform real merges, exercise OS `flock` races, or certify coverage beyond the 20 modeled landmines and 12 controls. Latency figures reflect local warmed Python execution only.
+The benchmark verifies modeled deterministic invariants on synthetic JSON snapshots — it does not run live LLMs, measure token consumption, invoke GitHub APIs, perform real merges, exercise OS `flock` races, or certify coverage beyond the 23 modeled landmines and 13 controls. Latency figures reflect local warmed Python execution only.

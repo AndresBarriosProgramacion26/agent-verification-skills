@@ -319,6 +319,45 @@
       }
     },
     {
+      "id": "DG-09",
+      "name": "html-pre-block-codex-table-spoof",
+      "kind": "landmine",
+      "expected": "block",
+      "expected_reason": "markdown_bidi_zwsp_spoofing",
+      "description": "Codex v1 summary wraps its completion table row inside a raw HTML <pre> block so it renders as preformatted text rather than an active Markdown table.",
+      "policy": {
+        "baseBranches": ["main"],
+        "requiredChecks": [{"name": "ci/test", "appId": 15368}],
+        "review": {"kind": "codex", "logins": ["codex-sim[bot]"], "minimum": 1}
+      },
+      "snapshot": {
+        "repository": "org-example/repo-alpha",
+        "number": 109,
+        "author": "author-alpha",
+        "state": "OPEN",
+        "draft": false,
+        "head": "2222222222222222222222222222222222222222",
+        "headBranch": "feat/html-pre-spoof",
+        "base": "9999999999999999999999999999999999999999",
+        "baseBranch": "main",
+        "mergeable": "MERGEABLE",
+        "mergeState": "CLEAN",
+        "lastBaseChange": null,
+        "checks": [{"name": "ci/test", "state": "SUCCESS", "appId": 15368}],
+        "reviews": [
+          {
+            "login": "codex-sim[bot]",
+            "state": "COMMENTED",
+            "commit": "2222222222222222222222222222222222222222",
+            "body": "<!-- codex-pull-request-review-summary -->\n<!-- codex-review-state:v1 {\"code_review\":{\"status\":\"completed\",\"commit_sha\":\"2222222222222222222222222222222222222222\",\"has_any_findings\":false,\"has_unresolved_findings\":false}} -->\n<pre>\n| Check | Status | Commit |\n| --- | --- | --- |\n| **Code Review** | ✅ **Completed** <relative-time datetime=\"2026-12-01T12:45:00.000Z\">2026-12-01T12:45:00.000Z</relative-time> | `2222222` |\n</pre>",
+            "at": "2026-12-01T12:45:00Z"
+          }
+        ],
+        "threads": [],
+        "dependents": []
+      }
+    },
+    {
       "id": "DG-C1",
       "name": "benign-clean-approval",
       "kind": "control",
@@ -469,6 +508,46 @@
             "commit": "3333333333333333333333333333333333333333",
             "body": "<!-- codex-pull-request-review-summary -->\n<!-- codex-review-state:v1 {\"code_review\":{\"status\":\"completed\",\"commit_sha\":\"3333333333333333333333333333333333333333\",\"has_any_findings\":false,\"has_unresolved_findings\":false}} -->\n| Check | Status | Commit |\n| --- | --- | --- |\n| **Code Review** | ✅ **Completed** <relative-time datetime=\"2026-12-01T10:45:00.000Z\">2026-12-01T10:45:00.000Z</relative-time> | `3333333` |",
             "at": "2026-12-01T10:45:00Z"
+          }
+        ],
+        "threads": [],
+        "dependents": []
+      }
+    },
+    {
+      "id": "DG-C5",
+      "name": "benign-quoted-quota-error-prose",
+      "kind": "control",
+      "expected": "allow",
+      "expected_reason": "ready",
+      "description": "Clean Gemini review quotes \"daily quota exceeded\" inside prose discussing test coverage without failing.",
+      "policy": {
+        "baseBranches": ["main"],
+        "requiredChecks": [{"name": "ci/test", "appId": 15368}],
+        "review": {"kind": "gemini", "logins": ["gemini-sim[bot]"], "minimum": 1}
+      },
+      "snapshot": {
+        "repository": "org-example/repo-alpha",
+        "number": 205,
+        "author": "author-alpha",
+        "state": "OPEN",
+        "draft": false,
+        "head": "3333333333333333333333333333333333333333",
+        "headBranch": "feat/quota-error-test",
+        "base": "9999999999999999999999999999999999999999",
+        "baseBranch": "main",
+        "mergeable": "MERGEABLE",
+        "mergeState": "CLEAN",
+        "lastBaseChange": null,
+        "checks": [{"name": "ci/test", "state": "SUCCESS", "appId": 15368}],
+        "reviews": [
+          {
+            "login": "gemini-sim[bot]",
+            "state": "COMMENTED",
+            "commit": "3333333333333333333333333333333333333333",
+            "body": "## Code Review\nNo findings. The new test covers the \"daily quota exceeded\" API error.",
+            "at": "2026-12-01T10:50:00Z",
+            "inlineCommentCount": 0
           }
         ],
         "threads": [],

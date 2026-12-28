@@ -1,18 +1,18 @@
 <!-- 檔案用途：說明 20 地雷離線基準測試的使用方式、工具對應與作品集摘要片段。所在層：基準測試文件。主要關聯：run_benchmark.py、REPORT.md、results.json。 -->
 # Synthetic Agentic Benchmark (Bare Agent vs 3-Piece Harness)
 
-在完全離線、零金鑰、純合成資料的環境下，用 20 個真實踩過的失敗地雷與 12 個良性對照組，驗證 **3-Piece Harness**（ReviewLatch + Compaction Guard + Session Radar）相對於 **Bare Agent 啟發式基線** 的攔截率、誤殺率與純本地驗證延遲。
+在完全離線、零金鑰、純合成資料的環境下，用 23 個真實踩過的失敗地雷與 13 個良性對照組，驗證 **3-Piece Harness**（ReviewLatch + Compaction Guard + Session Radar）相對於 **Bare Agent 啟發式基線** 的攔截率、誤殺率與純本地驗證延遲。
 
 ## 快速重現 / Quick Start
 
 僅需 Python 3.10+ 標準函式庫，不需安裝套件、不連網、不讀取任何真實專案或憑證。
 
 ```sh
-# 執行基準測試並重新產生 results.json 與 REPORT.md
-python3 benchmarks/synthetic-harness/run_benchmark.py --iterations 100
-
-# 驗證確定性指標是否與已提交的 results.json 一致（忽略硬體延遲波動）
+# 先驗證確定性指標是否與已提交的 results.json 一致（避免覆寫前漏檢漂移）
 python3 benchmarks/synthetic-harness/run_benchmark.py --check
+
+# 若確定有意更新基準數據，再重新產生 results.json 與 REPORT.md
+python3 benchmarks/synthetic-harness/run_benchmark.py --iterations 100
 ```
 
 最新完整數據與逐題矩陣見 [REPORT.md](REPORT.md) 與 [results.json](results.json)。
@@ -21,15 +21,15 @@ python3 benchmarks/synthetic-harness/run_benchmark.py --check
 
 可直接複製至履歷、README 或技術文章的精簡摘要（明確區分「離線確定性驗證器基準」與「真實 LLM 線上實測」）：
 
-> Built an offline, deterministic, zero-secret 32-case synthetic benchmark (`20` landmines + `12` benign controls, Python stdlib only) modeling real invariants from ReviewLatch, Compaction Guard, and Session Radar across Delivery Gates (`8` landmines), Context Compaction & Handoff (`6`), and Session Resume & Replay (`6`). Versus naive single-pass heuristics (**2/20 = 10.0% catch rate, 3/12 = 25.0% false-positive rate, F1 16.0%**), the 3-Piece Harness invariants achieve **20/20 (100.0%) catch rate and 0/12 (0.0%) false positives (F1 100.0%)** at **0.36 ms median suite latency (11.25 us/case, warmed local CPU)** — measuring verifier logic only, excluding live LLM/network latency.
+> Built an offline, deterministic, zero-secret 36-case synthetic benchmark (`23` landmines + `13` benign controls, Python stdlib only) modeling real invariants from ReviewLatch, Compaction Guard, and Session Radar across Delivery Gates (`9` landmines), Context Compaction & Handoff (`7`), and Session Resume & Replay (`7`). Versus naive single-pass heuristics (**2/23 = 8.7% catch rate, 4/13 = 30.8% false-positive rate, F1 13.8%**), the 3-Piece Harness invariants achieve **23/23 (100.0%) catch rate and 0/13 (0.0%) false positives (F1 100.0%)** at **0.49 ms median suite latency (13.59 us/case, warmed local CPU)** — measuring verifier logic only, excluding live LLM/network latency.
 
 ## Failure Classes & Source Mapping
 
 | Failure Class | Landmines / Controls | Source Invariants Modeled | Fixtures |
 | --- | :---: | --- | --- |
-| Delivery Gate | 8 / 4 | ReviewLatch (`gate.ts`, `checks.ts`, `review-loop.ts`, `model.ts`): HEAD matching, `lastBaseChange` invalidation, `appId` check pinning, unresolved threads, HTML/homoglyph/ZWSP bot trigger scan, anchored Gemini quota failure check, CommonMark active-line + bidi/ZWSP Codex v1 summary check, strict `inlineCommentCount === 0` | [fixtures/delivery_gate.json](fixtures/delivery_gate.json) |
-| Context Compaction & Handoff | 6 / 4 | Compaction Guard (`anchor_core.py`, `relay_core.py`, `relay_outbox.py`, `policy.py`, `delivery.py`) & ReviewLatch (`review-loop.ts`): budget overflow rejection, strict unique-key JSON parsing, BOM/bare-CR rejection while preserving paired CRLF, relay cycle/depth/`MAX_OFFERS` cap, immutable receipt + operation-key binding, `max(highest_declared, count)` stop-loss cap | [fixtures/compaction_handoff.json](fixtures/compaction_handoff.json) |
-| Session Resume & Replay | 6 / 4 | Session Radar (`resume_paused.py`, `auto_archive_hook.py`) & Compaction Guard (`delivery.py`, `private_store.py`): dual-source supersession DAG with reactivation protection, strict JSONL tail parsing, UTC microsecond timestamp order check, non-recycling `dispatching` lock hold, duplicate active-lineage detection, binding `acknowledged` + target identity check | [fixtures/session_resume.json](fixtures/session_resume.json) |
+| Delivery Gate | 9 / 5 | ReviewLatch (`gate.ts`, `checks.ts`, `review-loop.ts`, `model.ts`): HEAD matching, `lastBaseChange` invalidation, `appId` check pinning, unresolved threads, HTML/homoglyph/ZWSP bot trigger scan, anchored Gemini quota failure check, CommonMark active-line + HTML-block + bidi/ZWSP Codex v1 summary check, strict `inlineCommentCount === 0` | [fixtures/delivery_gate.json](fixtures/delivery_gate.json) |
+| Context Compaction & Handoff | 7 / 4 | Compaction Guard (`anchor_core.py`, `relay_core.py`, `relay_outbox.py`, `policy.py`, `delivery.py`) & ReviewLatch (`review-loop.ts`): budget overflow rejection, strict unique-key JSON parsing, BOM/bare-CR rejection while preserving paired CRLF, relay cycle/depth/`MAX_OFFERS` cap, immutable receipt + operation-key binding, clean-status count consistency & `max(highest_declared, count)` stop-loss cap | [fixtures/compaction_handoff.json](fixtures/compaction_handoff.json) |
+| Session Resume & Replay | 7 / 4 | Session Radar (`resume_paused.py`, `auto_archive_hook.py`) & Compaction Guard (`delivery.py`, `private_store.py`): dual-source supersession DAG with reactivation protection, strict JSONL tail parsing, UTC microsecond timestamp order check, non-recycling `dispatching` lock hold, duplicate/sibling active-lineage detection, binding `acknowledged` + target identity check | [fixtures/session_resume.json](fixtures/session_resume.json) |
 
 ## Files
 

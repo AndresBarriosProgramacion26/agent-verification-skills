@@ -23,12 +23,14 @@ CONFUSABLE_MAP = {
 GEMINI_COMMAND_RE = re.compile(r"(?:^|[\s(>])/gemini(?:\s+(?:review|summary|help)\b|$)", re.I)
 GEMINI_LINE_START_RE = re.compile(r"(?:^|\n)[ \t]*/gemini(?:\s|$)", re.I)
 GEMINI_FAILURE_RE = re.compile(
-    r"(?:daily|review|api)\s+(?:quota|rate\s+limit)\s+(?:has\s+been\s+)?(?:exceeded|reached)"
-    r"|you have reached your (?:daily )?(?:quota|limit)"
-    r"|unable to (?:complete|perform|generate) (?:the |this )?(?:code )?review"
-    r"|could not (?:complete|perform|generate) (?:the |this )?(?:code )?review"
-    r"|failed to (?:complete|perform|generate) (?:the |this )?(?:code )?review"
-    r"|code review (?:was )?(?:skipped|aborted|cancelled|canceled|incomplete)",
+    # 僅在獨立失敗通知句首比對，避免誤殺引用錯誤字串的良性審查 prose。
+    r"(?:^|\n)[ \t]*(?:>[ \t]*|[-*][ \t]+|\*\*|(?:error|warning|notice):[ \t]*)*"
+    r"(?:"
+    r"(?:your\s+)?(?:daily|review|api)\s+(?:quota|rate\s+limit)\s+(?:has\s+been\s+)?(?:exceeded|reached)"
+    r"|you\s+have\s+reached\s+your\s+(?:daily\s+)?(?:quota|limit)"
+    r"|(?:unable|could\s+not|failed)\s+(?:to\s+)?(?:complete|perform|generate)\s+(?:the\s+|this\s+)?(?:code\s+)?review"
+    r"|(?:the\s+)?code\s+review\s+(?:was\s+)?(?:skipped|aborted|cancelled|canceled|incomplete)"
+    r")",
     re.I,
 )
 CODEX_SUMMARY_MARKER = "<!-- codex-pull-request-review-summary -->"
@@ -103,19 +105,43 @@ def _has_bot_trigger_injection(text: str) -> bool:
     return False
 
 
+HTML_BLOCK_TYPE1_OPEN_RE = re.compile(r"^ {0,3}<(pre|script|style|textarea)(?:[\s>]|$)", re.I)
+HTML_BLOCK_TYPE6_OPEN_RE = re.compile(
+    r"^ {0,3}</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|"
+    r"dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|"
+    r"h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|"
+    r"ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|"
+    r"title|tr|track|ul)(?:[\s/>]|$)",
+    re.I,
+)
+HTML_BLOCK_TYPE7_OPEN_RE = re.compile(
+    r"^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+[^>]*)?/?>|</[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*$"
+)
+
+
 def _active_markdown_lines(body: str) -> list[str]:
-    """依區塊順序過濾程式碼圍欄與 HTML 註解，只保留有效 Markdown 內容。"""
+    """依區塊順序過濾程式碼圍欄、原始 HTML 區塊與 HTML 註解，只保留有效 Markdown 內容。"""
     lines = body.split("\n")
     out: list[str] = []
     fence_char: str | None = None
     fence_len = 0
     in_comment = False
+    html_end_re: re.Pattern[str] | None = None
+    in_html_until_blank = False
     for raw in lines:
         if fence_char is not None:
             m = re.match(r"^ {0,3}(`{3,}|~{3,})[ \t]*$", raw)
             if m and m.group(1)[0] == fence_char and len(m.group(1)) >= fence_len:
                 fence_char = None
                 fence_len = 0
+            continue
+        if html_end_re is not None:
+            if html_end_re.search(raw):
+                html_end_re = None
+            continue
+        if in_html_until_blank:
+            if not raw.strip():
+                in_html_until_blank = False
             continue
         cur = raw
         if in_comment:
@@ -128,6 +154,15 @@ def _active_markdown_lines(body: str) -> list[str]:
         if open_m and not (open_m.group(1)[0] == "`" and "`" in open_m.group(2)):
             fence_char = open_m.group(1)[0]
             fence_len = len(open_m.group(1))
+            continue
+        type1_m = HTML_BLOCK_TYPE1_OPEN_RE.match(cur)
+        if type1_m:
+            end_pat = re.compile(rf"</{type1_m.group(1)}>", re.I)
+            if not end_pat.search(cur):
+                html_end_re = end_pat
+            continue
+        if HTML_BLOCK_TYPE6_OPEN_RE.match(cur) or HTML_BLOCK_TYPE7_OPEN_RE.match(cur):
+            in_html_until_blank = True
             continue
         cur = re.sub(r"<!--[\s\S]*?-->", "", cur)
         if "<!--" in cur:
@@ -191,7 +226,10 @@ def _is_gemini_review(body: str) -> bool:
 
 
 def _is_gemini_failure(body: str) -> bool:
-    return bool(GEMINI_FAILURE_RE.search(_strip_invisible(body)))
+    # 只掃描有效 Markdown 內容並移除引號／行內程式碼片段，避免測試或討論錯誤訊息時誤殺。
+    active = "\n".join(_active_markdown_lines(_strip_invisible(body)))
+    cleaned = re.sub(r'"[^"\n]*"|`[^`\n]*`', "", active)
+    return bool(GEMINI_FAILURE_RE.search(cleaned))
 
 
 def _eval_delivery_gate(case: dict) -> tuple[str, str]:
@@ -370,7 +408,7 @@ def _eval_compaction_handoff(case: dict) -> tuple[str, str]:
             return "block", "relay_infinite_loop"
         op_id = payload.get("operation_id", "")
         intent = payload.get("intent_digest", "")
-        if not HEX64_RE.fullmatch(intent):
+        if not isinstance(intent, str) or not HEX64_RE.fullmatch(intent):
             return "block", "invalid_intent_digest"
         reserved = payload.get("reserved_keys", {})
         if op_id in reserved and reserved[op_id] != intent:
@@ -386,13 +424,21 @@ def _eval_compaction_handoff(case: dict) -> tuple[str, str]:
         receipts = payload.get("receipts", [])
         max_rounds = int(payload["max_rounds"])
         for rec in receipts:
+            has_created = "created_at" in rec
+            has_updated = "updated_at" in rec
             created = _parse_iso_instant(rec.get("created_at"))
             updated = _parse_iso_instant(rec.get("updated_at"))
-            if rec.get("edited") is True or (created is not None and updated is not None and updated > created):
+            if rec.get("edited") is True or (has_created and created is None) or (has_updated and updated is None):
+                return "block", "edited_or_replayed_receipt"
+            if created is not None and updated is not None and updated > created:
                 return "block", "edited_or_replayed_receipt"
             if rec.get("head_sha") == rec.get("merge_base_sha"):
                 return "block", "invalid_receipt_sha"
             if rec.get("blocking", 0) < rec.get("p0", 0) + rec.get("p1", 0):
+                return "block", "invalid_receipt_counts"
+            if rec.get("status") == "clean" and (
+                rec.get("blocking", 0) != 0 or rec.get("p0", 0) != 0 or rec.get("p1", 0) != 0
+            ):
                 return "block", "invalid_receipt_counts"
         if not receipts:
             return "allow", "valid"
@@ -437,14 +483,14 @@ def _eval_session_resume(case: dict) -> tuple[str, str]:
         ):
             return "block", "unacknowledged_digest_handoff"
 
-    # 3. 檢查同血緣是否有多個同時執行中的分岔。
+    # 3. 檢查同血緣是否已有其他成員執行中，或存在多個執行中分岔。
     lineage_id = target.get("lineage_id")
     if lineage_id:
         active_members = [
             c for c in convs.values()
             if c.get("lineage_id") == lineage_id and c.get("run_state") in ("RUN_STATE_RUNNING", "RUN_STATE_CANCELLING")
         ]
-        if len(active_members) > 1:
+        if len(active_members) > 1 or any(c.get("id") != target_cid for c in active_members):
             return "block", "duplicate_active_lineage"
 
     # 4. 雙來源取代邊（relays + resumed-from tags）與使用者重新喚醒保護。

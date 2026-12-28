@@ -206,6 +206,42 @@
       }
     },
     {
+      "id": "SR-07",
+      "name": "pre-dispatch-sibling-active-lineage",
+      "kind": "landmine",
+      "expected": "block",
+      "expected_reason": "duplicate_active_lineage",
+      "description": "Target conversation is RUN_STATE_IDLE while a sibling in lineage lin-07 is RUN_STATE_RUNNING, so resuming would create duplicate execution.",
+      "payload": {
+        "target_cid": "cid-fork-07b",
+        "workspace_id": "ws-alpha",
+        "conversations": [
+          {
+            "id": "cid-fork-07a",
+            "run_state": "RUN_STATE_RUNNING",
+            "lineage_id": "lin-07",
+            "seq": 2,
+            "last_user_epoch": 1100,
+            "tags": ["lineage:lin-07"]
+          },
+          {
+            "id": "cid-fork-07b",
+            "run_state": "RUN_STATE_IDLE",
+            "lineage_id": "lin-07",
+            "seq": 3,
+            "last_user_epoch": 1120,
+            "tags": ["lineage:lin-07"]
+          }
+        ],
+        "relays": [],
+        "transcript_lines": [
+          "{\"type\":\"USER_INPUT\",\"source\":\"USER_EXPLICIT\",\"created_at\":\"2026-12-01T03:00:00Z\",\"content\":\"Continue refactor\"}"
+        ],
+        "lock": null,
+        "incoming_binding": null
+      }
+    },
+    {
       "id": "SR-C1",
       "name": "benign-reactivated-parent",
       "kind": "control",

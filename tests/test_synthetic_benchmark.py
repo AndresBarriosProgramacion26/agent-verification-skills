@@ -27,9 +27,9 @@ class SyntheticBenchmarkTests(unittest.TestCase):
 
     def test_fixture_counts_and_unique_ids(self):
         expected_counts = {
-            "delivery_gate": (8, 4),
-            "compaction_handoff": (6, 4),
-            "session_resume": (6, 4),
+            "delivery_gate": (9, 5),
+            "compaction_handoff": (7, 4),
+            "session_resume": (7, 4),
         }
         seen_ids = set()
         for suite in self.suites:
@@ -43,7 +43,7 @@ class SyntheticBenchmarkTests(unittest.TestCase):
                 seen_ids.add(case["id"])
                 self.assertIn(case["expected"], ("allow", "block"))
                 self.assertEqual(case["expected"], "block" if case["kind"] == "landmine" else "allow")
-        self.assertEqual(len(seen_ids), 32)
+        self.assertEqual(len(seen_ids), 36)
 
     def test_fixtures_contain_no_secrets_or_personal_paths(self):
         for fixture_path in sorted((BENCH_DIR / "fixtures").glob("*.json")):
@@ -70,10 +70,10 @@ class SyntheticBenchmarkTests(unittest.TestCase):
         data = run_benchmark.run_benchmark(iterations=1)
         h = data["summary"]["harness"]
         b = data["summary"]["baseline"]
-        self.assertEqual(h["tp"], 20)
+        self.assertEqual(h["tp"], 23)
         self.assertEqual(h["fn"], 0)
         self.assertEqual(h["fp"], 0)
-        self.assertEqual(h["tn"], 12)
+        self.assertEqual(h["tn"], 13)
         self.assertEqual(h["catch_rate"], 1.0)
         self.assertEqual(h["false_positive_rate"], 0.0)
         # 基線須實際呈現漏抓與誤報，證明兩套判斷邏輯確實分離。
@@ -108,10 +108,22 @@ class SyntheticBenchmarkTests(unittest.TestCase):
         mutated_sr["payload"]["conversations"][0]["last_user_epoch"] = 1000
         self.assertEqual(harness.evaluate_harness(suite, mutated_sr), ("block", "superseded_parent_resurrection"))
 
-        # 額外確認基線對正常 CRLF 不會誤殺，但對 DG-C2 / DG-C3 / SR-C1 確實發生預期誤報。
+        # 非字串 intent_digest 與格式錯誤的收據時間戳也必須 fail closed，不可拋錯或漏放行。
+        suite, ch_relay = self.by_id["CH-C3"]
+        mutated_relay = copy.deepcopy(ch_relay)
+        mutated_relay["payload"]["intent_digest"] = None
+        self.assertEqual(harness.evaluate_harness(suite, mutated_relay), ("block", "invalid_intent_digest"))
+
+        suite, ch_receipt = self.by_id["CH-C4"]
+        mutated_receipt = copy.deepcopy(ch_receipt)
+        mutated_receipt["payload"]["receipts"][0]["created_at"] = "not-a-timestamp"
+        self.assertEqual(harness.evaluate_harness(suite, mutated_receipt), ("block", "edited_or_replayed_receipt"))
+
+        # 額外確認基線對正常 CRLF 不會誤殺，但對 DG-C2 / DG-C3 / DG-C5 / SR-C1 確實發生預期誤報。
         self.assertEqual(baseline.evaluate_baseline("compaction_handoff", ch_crlf)[0], "allow")
         self.assertEqual(baseline.evaluate_baseline("delivery_gate", self.by_id["DG-C2"][1])[0], "block")
         self.assertEqual(baseline.evaluate_baseline("delivery_gate", self.by_id["DG-C3"][1])[0], "block")
+        self.assertEqual(baseline.evaluate_baseline("delivery_gate", self.by_id["DG-C5"][1])[0], "block")
         self.assertEqual(baseline.evaluate_baseline("session_resume", sr_reactivated)[0], "block")
 
 

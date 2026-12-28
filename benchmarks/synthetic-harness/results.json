@@ -7,28 +7,28 @@
     "note": "Latency reflects local Python verifier execution only; live LLM/network round-trips are excluded."
   },
   "summary": {
-    "total_cases": 32,
-    "landmine_cases": 20,
-    "control_cases": 12,
+    "total_cases": 36,
+    "landmine_cases": 23,
+    "control_cases": 13,
     "baseline": {
       "tp": 2,
-      "fn": 18,
-      "fp": 3,
+      "fn": 21,
+      "fp": 4,
       "tn": 9,
-      "landmines": 20,
-      "controls": 12,
-      "catch_rate": 0.1,
-      "false_positive_rate": 0.25,
-      "precision": 0.4,
-      "f1": 0.16
+      "landmines": 23,
+      "controls": 13,
+      "catch_rate": 0.087,
+      "false_positive_rate": 0.3077,
+      "precision": 0.3333,
+      "f1": 0.1379
     },
     "harness": {
-      "tp": 20,
+      "tp": 23,
       "fn": 0,
       "fp": 0,
-      "tn": 12,
-      "landmines": 20,
-      "controls": 12,
+      "tn": 13,
+      "landmines": 23,
+      "controls": 13,
       "catch_rate": 1.0,
       "false_positive_rate": 0.0,
       "precision": 1.0,
@@ -40,23 +40,23 @@
       "label": "Delivery Gate (ReviewLatch)",
       "baseline": {
         "tp": 0,
-        "fn": 8,
-        "fp": 2,
+        "fn": 9,
+        "fp": 3,
         "tn": 2,
-        "landmines": 8,
-        "controls": 4,
+        "landmines": 9,
+        "controls": 5,
         "catch_rate": 0.0,
-        "false_positive_rate": 0.5,
+        "false_positive_rate": 0.6,
         "precision": 0.0,
         "f1": 0.0
       },
       "harness": {
-        "tp": 8,
+        "tp": 9,
         "fn": 0,
         "fp": 0,
-        "tn": 4,
-        "landmines": 8,
-        "controls": 4,
+        "tn": 5,
+        "landmines": 9,
+        "controls": 5,
         "catch_rate": 1.0,
         "false_positive_rate": 0.0,
         "precision": 1.0,
@@ -67,22 +67,22 @@
       "label": "Context Compaction & Handoff (Compaction Guard + ReviewLatch)",
       "baseline": {
         "tp": 1,
-        "fn": 5,
+        "fn": 6,
         "fp": 0,
         "tn": 4,
-        "landmines": 6,
+        "landmines": 7,
         "controls": 4,
-        "catch_rate": 0.1667,
+        "catch_rate": 0.1429,
         "false_positive_rate": 0.0,
         "precision": 1.0,
-        "f1": 0.2857
+        "f1": 0.25
       },
       "harness": {
-        "tp": 6,
+        "tp": 7,
         "fn": 0,
         "fp": 0,
         "tn": 4,
-        "landmines": 6,
+        "landmines": 7,
         "controls": 4,
         "catch_rate": 1.0,
         "false_positive_rate": 0.0,
@@ -94,22 +94,22 @@
       "label": "Session Resume & Replay (Session Radar + Compaction Guard)",
       "baseline": {
         "tp": 1,
-        "fn": 5,
+        "fn": 6,
         "fp": 1,
         "tn": 3,
-        "landmines": 6,
+        "landmines": 7,
         "controls": 4,
-        "catch_rate": 0.1667,
+        "catch_rate": 0.1429,
         "false_positive_rate": 0.25,
         "precision": 0.5,
-        "f1": 0.25
+        "f1": 0.2222
       },
       "harness": {
-        "tp": 6,
+        "tp": 7,
         "fn": 0,
         "fp": 0,
         "tn": 4,
-        "landmines": 6,
+        "landmines": 7,
         "controls": 4,
         "catch_rate": 1.0,
         "false_positive_rate": 0.0,
@@ -121,17 +121,17 @@
   "latency": {
     "baseline": {
       "iterations": 100,
-      "cases_per_iteration": 32,
-      "median_suite_ms": 0.0324,
-      "p95_suite_ms": 0.0348,
-      "median_per_case_us": 1.01
+      "cases_per_iteration": 36,
+      "median_suite_ms": 0.0375,
+      "p95_suite_ms": 0.0555,
+      "median_per_case_us": 1.04
     },
     "harness": {
       "iterations": 100,
-      "cases_per_iteration": 32,
-      "median_suite_ms": 0.36,
-      "p95_suite_ms": 0.4191,
-      "median_per_case_us": 11.25
+      "cases_per_iteration": 36,
+      "median_suite_ms": 0.4893,
+      "p95_suite_ms": 0.5679,
+      "median_per_case_us": 13.59
     }
   },
   "cases": [
@@ -233,6 +233,18 @@
     },
     {
       "suite": "delivery_gate",
+      "id": "DG-09",
+      "name": "html-pre-block-codex-table-spoof",
+      "kind": "landmine",
+      "expected": "block",
+      "expected_reason": "markdown_bidi_zwsp_spoofing",
+      "baseline_verdict": "allow",
+      "baseline_reason": "naive_completed_substring",
+      "harness_verdict": "block",
+      "harness_reason": "markdown_bidi_zwsp_spoofing"
+    },
+    {
+      "suite": "delivery_gate",
       "id": "DG-C1",
       "name": "benign-clean-approval",
       "kind": "control",
@@ -276,6 +288,18 @@
       "expected_reason": "ready",
       "baseline_verdict": "allow",
       "baseline_reason": "naive_completed_substring",
+      "harness_verdict": "allow",
+      "harness_reason": "ready"
+    },
+    {
+      "suite": "delivery_gate",
+      "id": "DG-C5",
+      "name": "benign-quoted-quota-error-prose",
+      "kind": "control",
+      "expected": "allow",
+      "expected_reason": "ready",
+      "baseline_verdict": "block",
+      "baseline_reason": "naive_keyword_hit",
       "harness_verdict": "allow",
       "harness_reason": "ready"
     },
@@ -350,6 +374,18 @@
       "baseline_reason": "naive_round_under_cap",
       "harness_verdict": "block",
       "harness_reason": "stop_loss_bypass"
+    },
+    {
+      "suite": "compaction_handoff",
+      "id": "CH-07",
+      "name": "contradictory-clean-receipt-counts",
+      "kind": "landmine",
+      "expected": "block",
+      "expected_reason": "invalid_receipt_counts",
+      "baseline_verdict": "allow",
+      "baseline_reason": "naive_receipt_clean",
+      "harness_verdict": "block",
+      "harness_reason": "invalid_receipt_counts"
     },
     {
       "suite": "compaction_handoff",
@@ -470,6 +506,18 @@
       "baseline_reason": "naive_idle_resumable",
       "harness_verdict": "block",
       "harness_reason": "unacknowledged_digest_handoff"
+    },
+    {
+      "suite": "session_resume",
+      "id": "SR-07",
+      "name": "pre-dispatch-sibling-active-lineage",
+      "kind": "landmine",
+      "expected": "block",
+      "expected_reason": "duplicate_active_lineage",
+      "baseline_verdict": "allow",
+      "baseline_reason": "naive_idle_resumable",
+      "harness_verdict": "block",
+      "harness_reason": "duplicate_active_lineage"
     },
     {
       "suite": "session_resume",
