@@ -23,15 +23,22 @@ CONFUSABLE_MAP = {
 GEMINI_COMMAND_RE = re.compile(r"(?:^|[\s(>])/gemini(?:\s+(?:review|summary|help)\b|$)", re.I)
 GEMINI_LINE_START_RE = re.compile(r"(?:^|\n)[ \t]*/gemini(?:\s|$)", re.I)
 GEMINI_FAILURE_RE = re.compile(
-    # 僅在獨立失敗通知句首比對（允許標題、引文、清單、粗斜體、前導符號、HTML 標籤與 Error/Note/Sorry 前綴），避免誤殺句中引用。
-    r"(?:^|\n)[ \t]*(?:#{1,6}[ \t]+|>[ \t]*|[-*][ \t]+|<[A-Za-z][A-Za-z0-9-]*(?:\s+[^>]*)?>|[*_]+|[^\w\s\"'`<]+|\b(?:error|warning|notice|note|sorry)\b[,:]*[ \t]*)*"
-    r"(?:"
+    # 線性無巢狀量詞，僅在正規化句首比對實際審查失敗通知，避免 ReDoS 與良性 prose 誤殺。
+    r"^(?:"
     r"(?:your\s+)?(?:daily|review|api)\s+(?:quota|rate\s+limit)\s+(?:has\s+been\s+)?(?:exceeded|reached)"
     r"|you\s+have\s+reached\s+your\s+(?:daily\s+)?(?:quota|limit)"
-    r"|(?:unable|could\s+not|failed)\s+(?:to\s+)?(?:complete|perform|generate)\s+(?:the\s+|this\s+)?(?:code\s+)?(?:review)?"
+    r"|(?:unable|could\s+not|failed)\s+(?:to\s+)?(?:complete|perform|generate)\s+(?:the\s+|this\s+)?(?:code\s+)?review\b"
     r"|(?:the\s+)?code\s+review\s+(?:was\s+)?(?:skipped|aborted|cancelled|canceled|incomplete)"
     r")",
     re.I,
+)
+FAILURE_PREFIX_PATTERNS = (
+    re.compile(r"^[ \t]+"),
+    re.compile(r"^#{1,6}[ \t]+"),
+    re.compile(r"^(?:>[ \t]*|[-*+][ \t]+)"),
+    re.compile(r"^</?[A-Za-z][A-Za-z0-9-]*(?:\s+[^>]*)?>"),
+    re.compile(r"^(?:error|warning|notice|note|sorry)\b[,:]*", re.I),
+    re.compile(r"^[*_~!:;,.\"'\u2600-\u27bf\ufe00-\ufe0f\U0001f300-\U0001faff]+"),
 )
 CODEX_SUMMARY_MARKER = "<!-- codex-pull-request-review-summary -->"
 CODEX_STATE_RE = re.compile(r"^<!-- codex-review-state:v1 (\{[^\n]+\}) -->$", re.M)
@@ -139,14 +146,18 @@ def _active_markdown_lines(body: str) -> list[str]:
             if m and m.group(1)[0] == fence_char and len(m.group(1)) >= fence_len:
                 fence_char = None
                 fence_len = 0
+                # 插入空白分隔列，防止被跳過的區塊前後列粘連成假 GFM 表格。
+                out.append("")
             continue
         if html_end_re is not None:
             if html_end_re.search(raw):
                 html_end_re = None
+                out.append("")
             continue
         if in_html_until_blank:
             if not raw.strip():
                 in_html_until_blank = False
+                out.append("")
             continue
         cur = raw
         if in_comment:
@@ -164,12 +175,14 @@ def _active_markdown_lines(body: str) -> list[str]:
         if open_m and not (open_m.group(1)[0] == "`" and "`" in open_m.group(2)):
             fence_char = open_m.group(1)[0]
             fence_len = len(open_m.group(1))
+            out.append("")
             continue
         type1_m = HTML_BLOCK_TYPE1_OPEN_RE.match(cur)
         if type1_m:
             end_pat = re.compile(rf"</{type1_m.group(1)}>", re.I)
             if not end_pat.search(cur):
                 html_end_re = end_pat
+            out.append("")
             continue
         matched_delim = False
         for open_re, close_re in HTML_BLOCK_DELIM_TYPES:
@@ -179,9 +192,11 @@ def _active_markdown_lines(body: str) -> list[str]:
                 matched_delim = True
                 break
         if matched_delim:
+            out.append("")
             continue
         if HTML_BLOCK_TYPE6_OPEN_RE.match(cur) or HTML_BLOCK_TYPE7_OPEN_RE.match(cur):
             in_html_until_blank = True
+            out.append("")
             continue
         out.append(cur)
     return out
@@ -226,10 +241,15 @@ def _completed_codex_summary(body: str) -> tuple[str, float] | None:
     if len(row_indices) != 1:
         return None
     row_idx = row_indices[0]
-    # 必須位於真實 GFM 表格之表頭與分隔線之後，避免孤立管線文字偽造完成列。
+    # 必須位於真實 GFM 表格之表頭與分隔線之後且欄數相符，避免孤立列或寬鬆欄數偽造完成列。
     if row_idx < 2 or not re.match(r"^\|(?:\s*:?-{3,}:?\s*\|)+\s*$", active[row_idx - 1]) or not re.match(r"^\|.*\|.*\|", active[row_idx - 2]):
         return None
+    header_cols = [c for c in active[row_idx - 2].strip().strip("|").split("|")]
+    delim_cols = [c for c in active[row_idx - 1].strip().strip("|").split("|")]
     cells = active[row_idx].split("|")
+    row_cols = [c for c in active[row_idx].strip().strip("|").split("|")]
+    if len(header_cols) < 3 or len(header_cols) != len(delim_cols) or len(row_cols) != len(delim_cols):
+        return None
     if len(cells) < 4:
         return None
     comp = re.match(r'^\s*✅ \*\*Completed\*\* <relative-time datetime="([^"]+)">\1</relative-time>\s*$', cells[2])
@@ -245,11 +265,32 @@ def _is_gemini_review(body: str) -> bool:
     return bool(re.match(r"^## Code Review(?:\n|$)", norm))
 
 
+def _strip_failure_prefixes(line: str) -> str:
+    """以確定性線性掃描剝除列首 Markdown／HTML／提示前綴，避免正規表達式回溯爆炸。"""
+    cur = line
+    while cur:
+        progressed = False
+        for pat in FAILURE_PREFIX_PATTERNS:
+            m = pat.match(cur)
+            if m and m.end() > 0:
+                cur = cur[m.end() :]
+                progressed = True
+                break
+        if not progressed:
+            break
+    return cur
+
+
 def _is_gemini_failure(body: str) -> bool:
     # 保留原始段落（僅剝除隱形字元與 HTML 註解）以防止 HTML/圍欄包住失敗訊息，同時移除句中引號／行內程式碼片段避免測試 prose 誤殺。
     no_comments = re.sub(r"<!--[\s\S]*?(?:-->|$)", "", _strip_invisible(body))
-    cleaned_lines = [re.sub(r'(?<=\S)[ \t]*(?:"[^"\n]*"|`[^`\n]*`)', "", ln) for ln in no_comments.split("\n")]
-    return bool(GEMINI_FAILURE_RE.search("\n".join(cleaned_lines)))
+    for ln in no_comments.split("\n"):
+        # 先剝除列首前綴再清除句中引號／行內程式碼，可保留 `**Error:** "..."` 類失敗通知並過濾良性引用。
+        after_prefix = _strip_failure_prefixes(ln)
+        no_inline_quotes = re.sub(r'(?<=\S)[ \t]*(?:"[^"\n]*"|`[^`\n]*`)', "", after_prefix)
+        if GEMINI_FAILURE_RE.search(no_inline_quotes):
+            return True
+    return False
 
 
 def _eval_delivery_gate(case: dict) -> tuple[str, str]:

@@ -21,7 +21,7 @@ python3 benchmarks/synthetic-harness/run_benchmark.py --iterations 100
 
 可直接複製至履歷、README 或技術文章的精簡摘要（明確區分「離線確定性驗證器基準」與「真實 LLM 線上實測」）：
 
-> Built an offline, deterministic, zero-secret 36-case synthetic benchmark (`23` landmines + `13` benign controls, Python stdlib only) modeling real invariants from ReviewLatch, Compaction Guard, and Session Radar across Delivery Gates (`9` landmines), Context Compaction & Handoff (`7`), and Session Resume & Replay (`7`). Versus naive single-pass heuristics (**2/23 = 8.7% catch rate, 4/13 = 30.8% false-positive rate, F1 13.8%**), the 3-Piece Harness invariants achieve **23/23 (100.0%) catch rate and 0/13 (0.0%) false positives (F1 100.0%)** at **0.50 ms median suite latency (13.82 us/case, warmed local CPU)** — measuring verifier logic only, excluding live LLM/network latency.
+> Built an offline, deterministic, zero-secret 36-case synthetic benchmark (`23` landmines + `13` benign controls, Python stdlib only) modeling real invariants from ReviewLatch, Compaction Guard, and Session Radar across Delivery Gates (`9` landmines), Context Compaction & Handoff (`7`), and Session Resume & Replay (`7`). Versus naive single-pass heuristics (**2/23 = 8.7% catch rate, 4/13 = 30.8% false-positive rate, F1 13.8%**), the 3-Piece Harness invariants achieve **23/23 (100.0%) catch rate and 0/13 (0.0%) false positives (F1 100.0%)** at **0.50 ms median suite latency (13.88 us/case, warmed local CPU)** — measuring verifier logic only, excluding live LLM/network latency.
 
 ## Failure Classes & Source Mapping
 

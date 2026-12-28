@@ -122,16 +122,16 @@
     "baseline": {
       "iterations": 100,
       "cases_per_iteration": 36,
-      "median_suite_ms": 0.0355,
-      "p95_suite_ms": 0.0365,
+      "median_suite_ms": 0.0356,
+      "p95_suite_ms": 0.0382,
       "median_per_case_us": 0.99
     },
     "harness": {
       "iterations": 100,
       "cases_per_iteration": 36,
-      "median_suite_ms": 0.4974,
-      "p95_suite_ms": 0.5225,
-      "median_per_case_us": 13.82
+      "median_suite_ms": 0.4995,
+      "p95_suite_ms": 0.5948,
+      "median_per_case_us": 13.88
     }
   },
   "cases": [

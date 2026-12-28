@@ -125,15 +125,45 @@ class SyntheticBenchmarkTests(unittest.TestCase):
         self.assertEqual(harness.evaluate_harness(suite, omitted_ts), ("block", "edited_or_replayed_receipt"))
 
         suite, dg_gemini = self.by_id["DG-C3"]
-        bold_err = copy.deepcopy(dg_gemini)
-        bold_err["snapshot"]["reviews"][0]["body"] = "## Code Review\n**Error:** Unable to complete the code review"
-        self.assertEqual(harness.evaluate_harness(suite, bold_err), ("block", "quota_exhausted_review"))
+        for fail_line in (
+            "**Error:** Unable to complete the code review",
+            "**Error**: Unable to complete the code review",
+            "**Error:** \"Unable to complete the code review\"",
+            "<p><strong>Error:</strong> Unable to complete the code review</p>",
+            "⚠️ Your daily quota has been exceeded.",
+        ):
+            bold_err = copy.deepcopy(dg_gemini)
+            bold_err["snapshot"]["reviews"][0]["body"] = "## Code Review\n" + fail_line
+            self.assertEqual(harness.evaluate_harness(suite, bold_err), ("block", "quota_exhausted_review"))
 
-        cdata_spoof = copy.deepcopy(dg_codex)
-        cdata_spoof["snapshot"]["reviews"][0]["body"] = cdata_spoof["snapshot"]["reviews"][0]["body"].replace(
-            "| Check |", "<![CDATA[\n| Check |"
-        ) + "\n]]>"
-        self.assertEqual(harness.evaluate_harness(suite, cdata_spoof), ("block", "markdown_bidi_zwsp_spoofing"))
+        for benign_line in (
+            "*" * 30 + "\n" + "-" * 30 + "\nNo findings.",
+            "- Unable to complete the request due to timeout.",
+            "- `foo()` failed to generate output when empty.",
+        ):
+            benign_body = copy.deepcopy(dg_gemini)
+            benign_body["snapshot"]["reviews"][0]["body"] = "## Code Review\n" + benign_line
+            self.assertEqual(harness.evaluate_harness(suite, benign_body), ("allow", "ready"))
+
+        for prefix in ("<!-- x --><pre>\n", "<?pi\n", "<!DOCTYPE html\n", "<![CDATA[\n"):
+            suffix = "\n</pre>" if "pre" in prefix else "\n?>" if "<?" in prefix else "\n>" if "DOCTYPE" in prefix else "\n]]>"
+            html_spoof = copy.deepcopy(dg_codex)
+            html_spoof["snapshot"]["reviews"][0]["body"] = html_spoof["snapshot"]["reviews"][0]["body"].replace(
+                "| Check |", prefix + "| Check |"
+            ) + suffix
+            self.assertEqual(harness.evaluate_harness(suite, html_spoof), ("block", "markdown_bidi_zwsp_spoofing"))
+
+        split_table = copy.deepcopy(dg_codex)
+        split_table["snapshot"]["reviews"][0]["body"] = split_table["snapshot"]["reviews"][0]["body"].replace(
+            "| **Code Review** |", "<pre>\nbreak\n</pre>\n| **Code Review** |"
+        )
+        self.assertEqual(harness.evaluate_harness(suite, split_table), ("block", "markdown_bidi_zwsp_spoofing"))
+
+        mismatch_cols = copy.deepcopy(dg_codex)
+        mismatch_cols["snapshot"]["reviews"][0]["body"] = mismatch_cols["snapshot"]["reviews"][0]["body"].replace(
+            "| --- | --- | --- |", "| --- |"
+        )
+        self.assertEqual(harness.evaluate_harness(suite, mismatch_cols), ("block", "markdown_bidi_zwsp_spoofing"))
 
         orphan_row = copy.deepcopy(dg_codex)
         orphan_row["snapshot"]["reviews"][0]["body"] = "\n".join(

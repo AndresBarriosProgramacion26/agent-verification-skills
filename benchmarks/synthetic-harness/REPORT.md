@@ -7,8 +7,8 @@
 
 | System | Landmine Catch Rate (TPR) | Benign False-Positive Rate (FPR) | Precision | F1 | Median Suite Latency | p95 Suite Latency | Per-Case Median |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Bare Agent (naive heuristics) | 2/23 (8.7%) | 4/13 (30.8%) | 33.3% | 13.8% | 0.0355 ms | 0.0365 ms | 0.99 us |
-| **3-Piece Harness** | **23/23 (100.0%)** | **0/13 (0.0%)** | **100.0%** | **100.0%** | 0.4974 ms | 0.5225 ms | 13.82 us |
+| Bare Agent (naive heuristics) | 2/23 (8.7%) | 4/13 (30.8%) | 33.3% | 13.8% | 0.0356 ms | 0.0382 ms | 0.99 us |
+| **3-Piece Harness** | **23/23 (100.0%)** | **0/13 (0.0%)** | **100.0%** | **100.0%** | 0.4995 ms | 0.5948 ms | 13.88 us |
 
 Latency measured across `100` warmed iterations of all `36` scenarios on local CPU. It captures verifier execution only, **not** live LLM inference, GitHub API calls, or IDE hook dispatch.
 

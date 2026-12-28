@@ -58,8 +58,8 @@ python3 -m unittest discover -s tests -v
 
 | 系統 | 地雷攔截率 | 良性誤殺率 | F1 | 中位數整組延遲 |
 | --- | ---: | ---: | ---: | ---: |
-| Bare Agent（啟發式基線） | 2/23 (8.7%) | 4/13 (30.8%) | 13.8% | 0.0355 ms |
-| **3-Piece Harness** | **23/23 (100.0%)** | **0/13 (0.0%)** | **100.0%** | **0.4974 ms** |
+| Bare Agent（啟發式基線） | 2/23 (8.7%) | 4/13 (30.8%) | 13.8% | 0.0356 ms |
+| **3-Piece Harness** | **23/23 (100.0%)** | **0/13 (0.0%)** | **100.0%** | **0.4995 ms** |
 
 以上數據僅量測純本地決定論驗證邏輯，不含真實 LLM 推論、token 成本、GitHub 實際合併或 IDE hook 執行。詳見[基準測試說明與履歷摘要](benchmarks/synthetic-harness/README.md)與[可重現報告](benchmarks/synthetic-harness/REPORT.md)。
 
