@@ -184,7 +184,8 @@ class BundleTests(unittest.TestCase):
                 "assets/fake.png: unexpected-binary",
                 "assets/UPPER.PNG: unexpected-binary",
                 "assets/sub/nested.png: unexpected-binary",
-                "skills/sample/image.png: unexpected-binary",
+                # validate_skill 已統一輸出相對於 skills/ 的路徑，並由 validate_repository 跳過重複掃描。
+                "sample/image.png: unexpected-binary",
                 "image.png: unexpected-binary",
             ])
 

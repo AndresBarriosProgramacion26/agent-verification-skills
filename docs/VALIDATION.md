@@ -7,7 +7,7 @@
 
 Run `python3 scripts/check.py` and `python3 -m unittest discover -s tests -v`. Tests create and remove only their own temporary fixtures. They need no credentials, network, agent account, additional Python package or source-product checkout.
 
-Checks cover frontmatter, required files, independent links, individual copies in unrelated layouts, missing references, escaped links, symlinks, source-product dependencies in instructions, and synthetic credentials. Public scanning catches some accidental disclosures, not every secret. It reports paths/categories without matching content.
+Checks cover frontmatter, required files, independent links, individual copies in unrelated layouts, missing references, escaped links (inline, reference-style, HTML attributes, HTML entities, backslashes, and multi-encoded traversal), active HTML tags, external images inside skills, Unicode Bidi/Tag/control characters (including JSON-decoded frontmatter scalars and filenames before reading), executable droppers inside skills, symlinks, source-product dependencies in instructions, case-insensitive protected filenames, and synthetic credentials. Static supply-chain scanning catches structural smuggling and known disclosure patterns, not every secret, semantic prompt injection, or runtime agent compliance. It reports paths/categories without echoing sensitive content.
 
 ## Initial maintainer walkthroughs
 
