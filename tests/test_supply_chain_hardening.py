@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -136,6 +137,135 @@ class Round1LinkAndHtmlSmugglingTests(unittest.TestCase):
 
         entry.write_text("<https://example.com> <mailto:example@example.com>\n", encoding="utf-8")
         self.assertEqual(check.link_errors(entry, self.skill, allow_external_images=False), [])
+
+    def test_inline_whitespace_nested_and_escaped_bracket_bypasses(self):
+        # 端對端驗證 validate_repository()，涵蓋合法空白、換行、巢狀與跳脫括號繞過變體。
+        entry = self.skill / "SKILL.md"
+        header = '---\nname: "sample"\ndescription: "Example"\nlicense: "MIT"\n---\n'
+        cases = [
+            ("ws-img", "![x]( https://evil.example/p.png )", "external-image"),
+            ("nl-img", "![x](\nhttps://evil.example/p.png\n)", "external-image"),
+            ("ws-angle-img", "![x]( <https://evil.example/p.png> )", "external-image"),
+            ("nested-alt-img", "![a [b]](https://evil.example/p.png)", "external-image"),
+            ("escaped-alt-img", r"![a\]b](https://evil.example/p.png)", "external-image"),
+            ("escaped-bs-alt-img", r"![a\\](https://evil.example/p.png)", "external-image"),
+            ("escaped-bs-before-bang", r"\\![x](https://evil.example/p.png)", "external-image"),
+            (
+                "nested-title-bracket-img",
+                '![a [b](references/guide.md "t]")](https://evil.example/p.png)',
+                "external-image",
+            ),
+            (
+                "nested-title-bracket-escape",
+                '[![badge](references/guide.md "t]")](../outside.md)',
+                "escaped-reference",
+            ),
+            ("ws-escape", "[x]( ../outside.md )", "escaped-reference"),
+            ("nl-escape", "[x](\n../outside.md)", "escaped-reference"),
+            ("ws-nested-escape", "[a [b]]( ../outside.md )", "escaped-reference"),
+            ("ws-file", "[x]( file:///etc/passwd)", "unsupported-link"),
+            ("ws-js", "[x]( javascript:alert(1))", "unsupported-link"),
+        ]
+        for label, payload, expected in cases:
+            with self.subTest(label=label):
+                entry.write_text(header + payload + "\n", encoding="utf-8")
+                errors = check.validate_repository(self.root)
+                self.assertTrue(any(expected in err for err in errors), errors)
+
+        # 跳脫的 \! 屬於一般連結而非圖片，不應誤判為 external-image；合法本地圖片亦須放行。
+        entry.write_text(
+            header + r"\![link-only](https://example.com)" + "\n![ok](references/guide.md)\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(check.validate_repository(self.root), [])
+
+    def test_container_ref_defs_and_escaped_labels(self):
+        entry = self.skill / "SKILL.md"
+        header = '---\nname: "sample"\ndescription: "Example"\nlicense: "MIT"\n---\n'
+        cases = [
+            ("bq-ref-escape", "[ref][ref]\n\n> [ref]: ../outside.md", "escaped-reference"),
+            ("bq-ref-img", "![img]\n\n> [img]: https://evil.example/p.png", "external-image"),
+            ("bq-nested-list-img", "![img]\n\n> > - [img]: https://evil.example/p.png", "external-image"),
+            ("bq-multiline-img", "![img]\n\n> [img]:\n> https://evil.example/p.png", "external-image"),
+            ("list-dash-escape", "[ref][ref]\n\n- [ref]: ../outside.md", "escaped-reference"),
+            ("list-star-img", "![img]\n\n* [img]: https://evil.example/p.png", "external-image"),
+            ("list-plus-img", "![img]\n\n+ [img]: https://evil.example/p.png", "external-image"),
+            ("list-num-dot-img", "![img]\n\n1. [img]: https://evil.example/p.png", "external-image"),
+            ("list-num-paren-img", "![img]\n\n1) [img]: https://evil.example/p.png", "external-image"),
+            (
+                "escaped-label-full",
+                r"![a\]b][a\]b]" + "\n\n" + r"[a\]b]: https://evil.example/p.png",
+                "external-image",
+            ),
+            (
+                "escaped-label-collapsed",
+                r"![a\]b][]" + "\n\n" + r"[a\]b]: https://evil.example/p.png",
+                "external-image",
+            ),
+            (
+                "escaped-label-shortcut-bq",
+                r"![a\]b]" + "\n\n" + r"> [a\]b]: https://evil.example/p.png",
+                "external-image",
+            ),
+            (
+                "escaped-label-multiline-list",
+                r"![a\]b]" + "\n\n" + "- " + r"[a\]b]:" + "\n  https://evil.example/p.png",
+                "external-image",
+            ),
+            ("nested-alt-full-ref", "![a [b]][img]\n\n> [img]: https://evil.example/p.png", "external-image"),
+            ("deep-blockquote-escape", "> " * 50 + "[ref]: ../outside.md", "escaped-reference"),
+        ]
+        for label, payload, expected in cases:
+            with self.subTest(label=label):
+                entry.write_text(header + payload + "\n", encoding="utf-8")
+                errors = check.validate_repository(self.root)
+                self.assertTrue(any(expected in err for err in errors), errors)
+
+        # 根文件仍允許 blockquote 內的外部圖片參考定義，避免影響 README 徽章。
+        readme = self.root / "README.md"
+        readme.write_text("![badge]\n\n> [badge]: https://example.com/badge.png\n", encoding="utf-8")
+        self.assertEqual(check.link_errors(readme, self.root), [])
+
+    def test_html_unclosed_tag_and_quote_recovery(self):
+        entry = self.skill / "SKILL.md"
+        cases = [
+            ("unclosed-a-before-script", "<a <script>alert(1)</script>\n", "unsafe-html"),
+            ("unclosed-quote-before-script", '<!-- <a x=" --><script>alert(1)</script>\n', "unsafe-html"),
+            ("gt-inside-attr", '<a title=">" href="../outside.md">x</a>\n', "escaped-reference"),
+            ("slash-after-tag-name", '<img/src="https://evil.example/p.png">\n', "html-external-link"),
+        ]
+        for label, payload, expected in cases:
+            with self.subTest(label=label):
+                entry.write_text(payload, encoding="utf-8")
+                errors = check.link_errors(entry, self.skill, allow_external_images=False)
+                self.assertTrue(any(expected in err for err in errors), errors)
+
+    def test_linear_time_on_adversarial_inputs(self):
+        # 驗證大輸入未閉合標籤、括號與巢狀容器能在寬鬆時限內完成，避免 CI ReDoS 逾時。
+        payloads = {
+            "unclosed-a": "<a " * 10000,
+            "unclosed-a-colon": "<a:" * 10000,
+            "unclosed-a-gt-end": "<a " * 10000 + ">",
+            "unclosed-a-quote": '<a href="' * 10000,
+            "unclosed-bang-bracket": "![" * 10000 + "a" * 10000,
+            "nested-bang-bracket": "![" * 10000 + "a]" * 10000,
+            "nested-bang-with-ref": "[img]: https://example.com\n" + "![" * 10000 + "img" + "]" * 10000,
+            "unclosed-inline-paren": "[a]((" * 10000,
+            "nested-inline-paren": "[a]((" * 5000 + ")" * 5000,
+            "unclosed-angle-dest": "![a](<x" * 10000,
+            "unclosed-title-quote": '![a](x "y' * 10000,
+            "nested-blockquotes": "> " * 10000 + "[ref]: ../outside.md",
+            "nested-lists": "- " * 10000 + "[ref]: ../outside.md",
+        }
+        for label, payload in payloads.items():
+            with self.subTest(label=label):
+                start = time.perf_counter()
+                links, unsafe_html = check._extract_markdown_links(payload)
+                elapsed = time.perf_counter() - start
+                self.assertFalse(unsafe_html)
+                self.assertLess(elapsed, 0.5, f"{label} took {elapsed:.3f}s")
+                if label in {"unclosed-a", "unclosed-a-colon", "unclosed-bang-bracket"}:
+                    self.assertEqual(links, [])
 
 
 class Round2UnicodeTrojanAndControlTests(unittest.TestCase):

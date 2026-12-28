@@ -79,14 +79,9 @@ INVISIBLE_UNICODE_RE = re.compile(
 CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u0080-\u009f]")
 ASCII_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
-# Markdown 與 HTML 連結偷渡掃描規則。
-INLINE_LINK_RE = re.compile(r"(!?\[[^\[\]]*\])\((?:<([^>\n]+)>|([^ \n\r)]+))")
-NESTED_OUTER_LINK_RE = re.compile(r"\]\((?:<([^>\n]+)>|([^ \n\r)]+))")
-REF_DEF_RE = re.compile(r"(?m)^\s{0,3}\[([^\]]+)\]:\s*(?:<([^>\n]+)>|([^ \n\r]+))")
-REF_IMAGE_FULL_RE = re.compile(r"!\[([^\]]*)\]\[([^\]]*)\]")
-REF_IMAGE_SHORTCUT_RE = re.compile(r"!\[([^\]]+)\](?![ \t]*[\(\[])")
+# Markdown 與 HTML 連結偷渡掃描規則；複雜配對與標籤掃描改以線性掃描器實作，避免正則回溯 ReDoS 與語法繞過。
 AUTOLINK_RE = re.compile(r"<([a-zA-Z][a-zA-Z0-9+.-]*:[^<>\s]+)>")
-HTML_TAG_RE = re.compile(r"""<([a-zA-Z][a-zA-Z0-9:-]*)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>""")
+HTML_TAG_START_RE = re.compile(r"<([a-zA-Z][a-zA-Z0-9:-]*)(?=[\s/>])")
 HTML_ATTR_RE = re.compile(
     r"""(?i)\b(href|src|srcset|xlink:href|data|action|formaction)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))"""
 )
@@ -138,51 +133,326 @@ def _multi_unquote(value, rounds=3):
     return current
 
 
+def _normalize_ref_label(raw_label):
+    """正規化參考連結標籤，保留反斜線跳脫以精確對應 CommonMark 定義。"""
+    return re.sub(r"\s+", " ", raw_label.strip().lower())
+
+
+def _strip_container_prefix(line):
+    """以線性時間剝除 blockquote 與清單前綴，防止巢狀容器造成正則回溯或漏檢。"""
+    pos = 0
+    length = len(line)
+    while pos < length:
+        # 每層縮排最多允許 3 個空白，符合 CommonMark 區塊容器起點規則。
+        ws_end = pos
+        while ws_end < length and ws_end - pos < 3 and line[ws_end] == " ":
+            ws_end += 1
+        if ws_end < length and line[ws_end] == ">":
+            pos = ws_end + 1
+            if pos < length and line[pos] in " \t":
+                pos += 1
+            continue
+        if ws_end < length and line[ws_end] in "-*+" and ws_end + 1 < length and line[ws_end + 1] in " \t":
+            pos = ws_end + 2
+            while pos < length and line[pos] in " \t":
+                pos += 1
+            continue
+        digit_end = ws_end
+        while digit_end < length and digit_end - ws_end < 9 and "0" <= line[digit_end] <= "9":
+            digit_end += 1
+        if (
+            digit_end > ws_end
+            and digit_end + 1 < length
+            and line[digit_end] in ".)"
+            and line[digit_end + 1] in " \t"
+        ):
+            pos = digit_end + 2
+            while pos < length and line[pos] in " \t":
+                pos += 1
+            continue
+        return line[ws_end:]
+    return ""
+
+
+def _parse_angle_dest(text, lt_idx, no_gt_until=0):
+    """解析 <...> 連結目標並快取無閉合 > 邊界，確保重複未閉合標籤維持 O(n)。"""
+    n = len(text)
+    if lt_idx + 1 < no_gt_until:
+        return None, lt_idx, no_gt_until
+    k = lt_idx + 1
+    while k < n and text[k] not in "\n\r":
+        # 不讓尾端反斜線吃掉換行符號，以免跨行誤判。
+        if text[k] == "\\" and k + 1 < n and text[k + 1] not in "\n\r":
+            k += 2
+            continue
+        if text[k] == ">":
+            return text[lt_idx + 1 : k], k + 1, no_gt_until
+        k += 1
+    return None, lt_idx, max(no_gt_until, k)
+
+
+def _skip_optional_title(text, pos, fallback_pos, no_title_until):
+    """跳過合法的 inline 連結標題，避免標題內的 ] 提前關閉外層巢狀連結堆疊。"""
+    n = len(text)
+    t = pos
+    if t < n and text[t] == ")":
+        return t + 1
+    while t < n and text[t] in " \t\r\n":
+        t += 1
+    if t < n and text[t] == ")":
+        return t + 1
+    if t >= n or text[t] not in "\"'(":
+        return fallback_pos
+    opener = text[t]
+    closer = ")" if opener == "(" else opener
+    if t + 1 < no_title_until[opener]:
+        return fallback_pos
+    k = t + 1
+    while k < n:
+        ch = text[k]
+        if ch == "\\" and k + 1 < n:
+            k += 2
+            continue
+        # 禁止跨越空白行，避免未閉合引號吞掉後續區塊的危險連結。
+        if ch == "\n":
+            blank = k + 1
+            while blank < n and text[blank] in " \t":
+                blank += 1
+            if blank < n and text[blank] in "\n\r":
+                no_title_until[opener] = max(no_title_until[opener], k)
+                return fallback_pos
+        if ch == closer:
+            after = k + 1
+            while after < n and text[after] in " \t\r\n":
+                after += 1
+            if after < n and text[after] == ")":
+                return after + 1
+            return fallback_pos
+        k += 1
+    no_title_until[opener] = n
+    return fallback_pos
+
+
+def _parse_inline_dest(text, open_paren_idx, no_gt_until, no_title_until):
+    """解析 (...) 連結目標，支援前置空白/換行、尖括號與平衡括號。"""
+    n = len(text)
+    j = open_paren_idx + 1
+    while j < n and text[j] in " \t\r\n":
+        j += 1
+    if j >= n:
+        return None, j, no_gt_until
+    if text[j] == "<":
+        target, end_idx, no_gt_until = _parse_angle_dest(text, j, no_gt_until)
+        if target is None:
+            return None, j, no_gt_until
+        next_idx = _skip_optional_title(text, end_idx, end_idx, no_title_until)
+        return target, next_idx, no_gt_until
+    if text[j] == ")":
+        return None, j + 1, no_gt_until
+    # 刻意不把 \t 視為目標分隔，才能保留 java\tscript: 等控制字元混淆供後續攔截。
+    k = j
+    paren_depth = 0
+    while k < n and text[k] not in " \n\r":
+        ch = text[k]
+        if ch == "\\" and k + 1 < n and text[k + 1] in "\\()":
+            k += 2
+            continue
+        if ch == "(":
+            paren_depth += 1
+        elif ch == ")":
+            if paren_depth == 0:
+                return text[j:k], k + 1, no_gt_until
+            paren_depth -= 1
+        k += 1
+    target = text[j:k]
+    next_idx = _skip_optional_title(text, k, k, no_title_until)
+    return target, next_idx, no_gt_until
+
+
+def _parse_ref_label(text, open_bracket_idx):
+    """解析緊接於 ] 之後的參考標籤 [label]，遇到未跳脫 [ 即中止以維持線性掃描。"""
+    n = len(text)
+    k = open_bracket_idx + 1
+    while k < n:
+        ch = text[k]
+        if ch == "\\" and k + 1 < n:
+            k += 2
+            continue
+        if ch == "[":
+            return None
+        if ch == "]":
+            return text[open_bracket_idx + 1 : k]
+        k += 1
+    return None
+
+
+def _extract_ref_defs(text):
+    """抽取含 blockquote/清單容器前綴與跳脫標籤的參考式定義，並支援次行目標。"""
+    ref_defs = {}
+    ref_targets = []
+    lines = text.splitlines()
+    idx = 0
+    total = len(lines)
+    while idx < total:
+        rest = _strip_container_prefix(lines[idx])
+        idx += 1
+        if not rest.startswith("["):
+            continue
+        k = 1
+        label_end = -1
+        while k < len(rest):
+            ch = rest[k]
+            if ch == "\\" and k + 1 < len(rest):
+                k += 2
+                continue
+            if ch == "[":
+                break
+            if ch == "]":
+                label_end = k
+                break
+            k += 1
+        if label_end <= 1 or label_end + 1 >= len(rest) or rest[label_end + 1] != ":":
+            continue
+        raw_label = rest[1:label_end]
+        if not raw_label.strip():
+            continue
+        dest_text = rest[label_end + 2 :].lstrip(" \t")
+        if not dest_text and idx < total:
+            dest_text = _strip_container_prefix(lines[idx]).lstrip(" \t")
+        if not dest_text:
+            continue
+        if dest_text.startswith("<"):
+            target, _, _ = _parse_angle_dest(dest_text, 0)
+            if not target:
+                continue
+        else:
+            # 參考定義目標僅在空白或換行停止，保留反斜線與控制字元供後續驗證。
+            end = 0
+            while end < len(dest_text) and dest_text[end] not in " \r\n":
+                end += 1
+            target = dest_text[:end]
+        label = _normalize_ref_label(raw_label)
+        ref_defs.setdefault(label, target)
+        ref_targets.append(target)
+    return ref_defs, ref_targets
+
+
+def _extract_bracket_links(text, ref_defs):
+    """單趟平衡括號掃描 inline 連結/圖片與參考式圖片，維持嚴格 O(n) 並保留圖片分類。"""
+    links = []
+    stack = []
+    n = len(text)
+    i = 0
+    no_gt_until = 0
+    no_title_until = {'"': 0, "'": 0, "(": 0}
+    while i < n:
+        ch = text[i]
+        if ch == "\\" and i + 1 < n:
+            i += 2
+            continue
+        if ch == "[":
+            if stack:
+                stack[-1][2] = True
+            is_image = False
+            if i > 0 and text[i - 1] == "!":
+                # 確認 ! 前的反斜線數量為偶數，避免將 \! 誤判為圖片標記。
+                bs = 0
+                j = i - 2
+                while j >= 0 and text[j] == "\\":
+                    bs += 1
+                    j -= 1
+                is_image = (bs % 2 == 0)
+            stack.append([i, is_image, False])
+            i += 1
+            continue
+        if ch == "]" and stack:
+            open_idx, is_image, has_inner_bracket = stack.pop()
+            next_idx = i + 1
+            if next_idx < n and text[next_idx] == "(":
+                target, after_dest, no_gt_until = _parse_inline_dest(
+                    text, next_idx, no_gt_until, no_title_until
+                )
+                if target is not None:
+                    links.append((target, is_image, False))
+                    i = after_dest
+                    continue
+                i = next_idx + 1
+                continue
+            if is_image and ref_defs:
+                if next_idx < n and text[next_idx] == "[":
+                    raw_ref = _parse_ref_label(text, next_idx)
+                    if raw_ref is not None:
+                        if raw_ref:
+                            label = _normalize_ref_label(raw_ref)
+                            if label in ref_defs:
+                                links.append((ref_defs[label], True, False))
+                        elif not has_inner_bracket:
+                            label = _normalize_ref_label(text[open_idx + 1 : i])
+                            if label in ref_defs:
+                                links.append((ref_defs[label], True, False))
+                        i = next_idx
+                        continue
+                # 僅在無內層未跳脫括號時切片標籤，確保巢狀 ![ 叢集仍維持線性時間。
+                if not has_inner_bracket:
+                    label = _normalize_ref_label(text[open_idx + 1 : i])
+                    if label in ref_defs:
+                        links.append((ref_defs[label], True, False))
+            i = next_idx
+            continue
+        i += 1
+    return links
+
+
+def _iter_html_tags(text):
+    """單趟掃描 HTML 標籤並保留註解內標籤檢查，避免未閉合 <tag 觸發 O(n^2) 回溯。"""
+    n = len(text)
+    search_pos = 0
+    no_quote = {'"': False, "'": False}
+    while search_pos < n:
+        tag_match = HTML_TAG_START_RE.search(text, search_pos)
+        if not tag_match:
+            break
+        tag = tag_match.group(1).lower()
+        attrs_start = tag_match.end()
+        cur = attrs_start
+        closed = False
+        while cur < n:
+            ch = text[cur]
+            if ch == ">":
+                yield tag, text[attrs_start:cur]
+                search_pos = cur + 1
+                closed = True
+                break
+            # 遇到未被引號保護的 < 代表前一個標籤未閉合，直接切換起點以免漏抓後面的危險標籤。
+            if ch == "<":
+                search_pos = cur
+                closed = True
+                break
+            if ch in ('"', "'") and not no_quote[ch]:
+                close_q = text.find(ch, cur + 1)
+                if close_q == -1:
+                    no_quote[ch] = True
+                    cur += 1
+                    continue
+                cur = close_q + 1
+                continue
+            cur += 1
+        if not closed:
+            break
+
+
 def _extract_markdown_links(text):
     """抽取 inline、巢狀外層、參考式、自動連結與 HTML 標籤，並標記危險標籤。"""
-    links = []
+    ref_defs, ref_targets = _extract_ref_defs(text)
+    links = _extract_bracket_links(text, ref_defs)
+    links.extend((target, False, False) for target in ref_targets)
     unsafe_html_found = False
-    seen_bracket_ends = set()
-
-    for match in INLINE_LINK_RE.finditer(text):
-        bracket_end = match.end(1) - 1
-        seen_bracket_ends.add(bracket_end)
-        is_image = match.group(1).startswith("!")
-        target = match.group(2) if match.group(2) is not None else match.group(3)
-        links.append((target, is_image, False))
-
-    # 補抓 [![badge](...)](../outside.md) 這類巢狀連結的外層目標。
-    for match in NESTED_OUTER_LINK_RE.finditer(text):
-        if match.start() in seen_bracket_ends:
-            continue
-        target = match.group(1) if match.group(1) is not None else match.group(2)
-        links.append((target, False, False))
-
-    ref_defs = {}
-    for match in REF_DEF_RE.finditer(text):
-        label = re.sub(r"\s+", " ", match.group(1).strip().lower())
-        target = match.group(2) if match.group(2) is not None else match.group(3)
-        ref_defs.setdefault(label, target)
-        links.append((target, False, False))
-
-    for match in REF_IMAGE_FULL_RE.finditer(text):
-        raw_label = match.group(2) if match.group(2) else match.group(1)
-        label = re.sub(r"\s+", " ", raw_label.strip().lower())
-        if label in ref_defs:
-            links.append((ref_defs[label], True, False))
-
-    for match in REF_IMAGE_SHORTCUT_RE.finditer(text):
-        label = re.sub(r"\s+", " ", match.group(1).strip().lower())
-        if label in ref_defs:
-            links.append((ref_defs[label], True, False))
 
     for match in AUTOLINK_RE.finditer(text):
         links.append((match.group(1), False, False))
 
     # 不先剝除 HTML 註解，才能抓出藏在 <!-- ... --> 裡的惡意標籤，同時放行純文字用途註解。
-    for tag_match in HTML_TAG_RE.finditer(text):
-        tag = tag_match.group(1).lower()
-        attrs_text = tag_match.group(2)
+    for tag, attrs_text in _iter_html_tags(text):
         if tag in DANGEROUS_HTML_TAGS:
             unsafe_html_found = True
             continue
