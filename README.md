@@ -55,6 +55,17 @@ python3 -m unittest discover -s tests -v
 | 2. Session Continuity | [`sunpochin/antigravity-session-radar`](https://github.com/sunpochin/antigravity-session-radar) | Sub-second session discovery, safety-gated parallel resume, and `O(1)` auto-archiving |
 | 3. Delivery Enforcement | [`sunpochin/reviewlatch`](https://github.com/sunpochin/reviewlatch) | Fail-closed GitHub PR gate, read-only `audit-history`, merge-head lock, and cross-vendor review loop SSOT |
 
+## Offline Synthetic Harness Benchmark
+
+A completely offline, deterministic, zero-secret 32-case benchmark (`20` landmines + `12` benign controls, Python stdlib only) compares naive single-pass Bare Agent heuristics against pure-Python replicas of the 3-Piece Harness invariants (ReviewLatch + Compaction Guard + Session Radar):
+
+| System | Landmine Catch Rate | Benign False-Positive Rate | F1 | Median Suite Latency |
+| --- | ---: | ---: | ---: | ---: |
+| Bare Agent (naive heuristics) | 2/20 (10.0%) | 3/12 (25.0%) | 16.0% | 0.0324 ms |
+| **3-Piece Harness** | **20/20 (100.0%)** | **0/12 (0.0%)** | **100.0%** | **0.3600 ms** |
+
+These numbers measure deterministic local verifier logic only — not live LLM inference, token cost, real GitHub merges, or IDE hook execution. See [benchmark usage & portfolio snippet](benchmarks/synthetic-harness/README.md) and the [reproducible report](benchmarks/synthetic-harness/REPORT.md).
+
 ## 授權 / License
 
 [MIT](LICENSE). Origin is documented in [NOTICE.md](NOTICE.md) and [provenance.json](provenance.json). This independent collection does not change any source product's license or behavior.

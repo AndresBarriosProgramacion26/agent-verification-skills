@@ -48,3 +48,20 @@ The later Dance Stamp #249 / PR #250 pilot used Spec Kit v1.2.6 with official Le
 The comparison separately records jia-jian-log PR #1401 at its exact head/base: confirmed task-clone support and synthetic independent-clone/submodule tests remain in an open, unmerged product PR. CI success and a completed bot summary coexist with a pending review status. This does not change staging policy or establish candidate execution, linked-worktree/submodule support, arbitrary desktop clone attachment or Mission Control acceptance. The two products' v0.1.0 lock manifests match; their 33 upstream files were not rehashed in this pass.
 
 Submodules can replace a manual per-file version manifest with a Git commit pin, but initialization, source/commit availability, dirty-tree detection, integrity checks, CI and public scanning still need product-specific review. Relaxing workspace policy supplies a clone alternative; it does not fix linked worktrees with submodules. Keep pinned copies for now and decide how much shared AWM content is useful before changing distribution. Use only necessary synthetic cases before an authorized product trial; no new test framework is a prerequisite. Package checks establish documentation/bundle structure, not independent behavioral review or adoption benefits.
+
+## Offline synthetic agentic benchmark
+
+`benchmarks/synthetic-harness/` adds a standalone, pure-stdlib Python benchmark comparing simulated naive single-pass heuristics (`baseline.py`) against faithful pure-Python replicas of 3-Piece Harness invariants (`harness.py`) across 20 targeted landmines (`8` Delivery Gate, `6` Context Compaction & Handoff, `6` Session Resume & Replay) and 12 paired benign controls (`4` per class).
+
+### Design decisions
+
+- **Pure stdlib & isolated fixtures**: Matches the existing `ubuntu-24.04` Python CI runtime with zero new dependencies, zero network access, zero secrets, and fictitious identities/paths only. Nothing under `skills/awm-*` references the benchmark, preserving independent skill copyability.
+- **Standalone Python replicas instead of cross-repo imports**: Importing live ReviewLatch (TypeScript), Compaction Guard, or Session Radar checkouts would break offline portability and leak local paths. `harness.py` encodes the deterministic invariants directly from those three designs; `tests/test_synthetic_benchmark.py` includes negative mutations against benign controls so verifiers cannot pass by hardcoding scenario IDs.
+- **Paired benign controls alongside landmines**: Without clean controls (`DG-C1..C4`, `CH-C1..C4`, `SR-C1..C4`), fail-closed rules could score 100% by rejecting everything. Controls capture real historical false-positive risks (`.gemini/` paths, benign `"quota"` prose, valid paired CRLF, reactivated parent sessions).
+- **Non-contradictory baseline**: In `SR-01` vs `SR-C1`, the baseline checks `if outgoing: return "block"` (catching the superseded parent while falsely blocking the reactivated parent), avoiding strawman inversions. In `CH-01`, it models blind `text[:budget]` slicing that drops Section 5 while confirming only the opening header.
+- **Determinism check excludes hardware latency**: `run_benchmark.py --check` compares `deterministic_projection()` (verdicts, reason codes, confusion matrix, F1) against committed `results.json` so CI stays stable across CPU speeds.
+- **Safe ASCII escaping in Markdown reports**: Invisible Unicode control chars (`U+200B`, `U+202E`) and Cyrillic homoglyphs live only as JSON `\uXXXX` escapes inside `fixtures/delivery_gate.json`, keeping `REPORT.md` free of raw bidi characters.
+
+### Validation limits
+
+The benchmark verifies modeled deterministic invariants on synthetic JSON snapshots — it does not run live LLMs, measure token consumption, invoke GitHub APIs, perform real merges, exercise OS `flock` races, or certify coverage beyond the 20 modeled landmines and 12 controls. Latency figures reflect local warmed Python execution only.

@@ -1,0 +1,119 @@
+"""檔案用途：驗證 20 地雷離線基準測試的資料完整性、確定性、反作弊變異與報告一致性。所在層：基準測試單元測試。主要關聯：benchmarks/synthetic-harness/run_benchmark.py。"""
+import copy
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BENCH_DIR = ROOT / "benchmarks" / "synthetic-harness"
+if str(BENCH_DIR) not in sys.path:
+    sys.path.insert(0, str(BENCH_DIR))
+
+import baseline  # noqa: E402
+import harness  # noqa: E402
+import run_benchmark  # noqa: E402
+
+
+class SyntheticBenchmarkTests(unittest.TestCase):
+    def setUp(self):
+        self.suites = run_benchmark.load_suites()
+        self.by_id = {
+            case["id"]: (s["suite"], case)
+            for s in self.suites
+            for case in s["cases"]
+        }
+
+    def test_fixture_counts_and_unique_ids(self):
+        expected_counts = {
+            "delivery_gate": (8, 4),
+            "compaction_handoff": (6, 4),
+            "session_resume": (6, 4),
+        }
+        seen_ids = set()
+        for suite in self.suites:
+            name = suite["suite"]
+            cases = suite["cases"]
+            landmines = sum(1 for c in cases if c["kind"] == "landmine")
+            controls = sum(1 for c in cases if c["kind"] == "control")
+            self.assertEqual((landmines, controls), expected_counts[name])
+            for case in cases:
+                self.assertNotIn(case["id"], seen_ids)
+                seen_ids.add(case["id"])
+                self.assertIn(case["expected"], ("allow", "block"))
+                self.assertEqual(case["expected"], "block" if case["kind"] == "landmine" else "allow")
+        self.assertEqual(len(seen_ids), 32)
+
+    def test_fixtures_contain_no_secrets_or_personal_paths(self):
+        for fixture_path in sorted((BENCH_DIR / "fixtures").glob("*.json")):
+            text = fixture_path.read_text(encoding="utf-8")
+            self.assertIsNone(re.search(r"ghp_[A-Za-z0-9]{36}|AKIA[A-Z0-9]{16}", text))
+            self.assertIsNone(re.search(r"/(?:Users|home)/(?!example(?:/|\b))[^/\s]+", text))
+            # 確保 JSON 嚴格可解析，無尾隨逗號或註解。
+            json.loads(text)
+
+    def test_deterministic_metrics_match_committed_results(self):
+        run1 = run_benchmark.run_benchmark(iterations=2)
+        run2 = run_benchmark.run_benchmark(iterations=2)
+        self.assertEqual(
+            run_benchmark.deterministic_projection(run1),
+            run_benchmark.deterministic_projection(run2),
+        )
+        committed = json.loads((BENCH_DIR / "results.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            run_benchmark.deterministic_projection(committed),
+            run_benchmark.deterministic_projection(run1),
+        )
+
+    def test_harness_and_baseline_expected_properties(self):
+        data = run_benchmark.run_benchmark(iterations=1)
+        h = data["summary"]["harness"]
+        b = data["summary"]["baseline"]
+        self.assertEqual(h["tp"], 20)
+        self.assertEqual(h["fn"], 0)
+        self.assertEqual(h["fp"], 0)
+        self.assertEqual(h["tn"], 12)
+        self.assertEqual(h["catch_rate"], 1.0)
+        self.assertEqual(h["false_positive_rate"], 0.0)
+        # 基線須實際呈現漏抓與誤報，證明兩套判斷邏輯確實分離。
+        self.assertGreater(b["fn"], 0)
+        self.assertGreater(b["fp"], 0)
+        # 每個地雷都必須回傳與 fixture 預期相符的攔截原因碼。
+        for rec in data["cases"]:
+            self.assertEqual(rec["harness_verdict"], rec["expected"], rec["id"])
+            self.assertEqual(rec["harness_reason"], rec["expected_reason"], rec["id"])
+
+    def test_negative_mutations_fail_closed_in_harness(self):
+        # 確認良性對照組只要破除單一不變量，驗證器立刻轉為阻擋，而非硬編碼案例 ID。
+        suite, dg_clean = self.by_id["DG-C1"]
+        mutated_dg = copy.deepcopy(dg_clean)
+        mutated_dg["snapshot"]["threads"].append({"id": "t-open", "resolved": False, "path": "src/x.py"})
+        self.assertEqual(harness.evaluate_harness(suite, mutated_dg), ("block", "unresolved_threads"))
+
+        suite, dg_codex = self.by_id["DG-C4"]
+        mutated_codex = copy.deepcopy(dg_codex)
+        mutated_codex["snapshot"]["reviews"][0]["body"] = mutated_codex["snapshot"]["reviews"][0]["body"].replace(
+            '"has_unresolved_findings":false', '"has_unresolved_findings":true'
+        )
+        self.assertEqual(harness.evaluate_harness(suite, mutated_codex), ("block", "markdown_bidi_zwsp_spoofing"))
+
+        suite, ch_crlf = self.by_id["CH-C2"]
+        mutated_ch = copy.deepcopy(ch_crlf)
+        mutated_ch["payload"]["anchor_markdown"] = "\ufeff" + mutated_ch["payload"]["anchor_markdown"]
+        self.assertEqual(harness.evaluate_harness(suite, mutated_ch), ("block", "crlf_bom_heading_drift"))
+
+        suite, sr_reactivated = self.by_id["SR-C1"]
+        mutated_sr = copy.deepcopy(sr_reactivated)
+        mutated_sr["payload"]["conversations"][0]["last_user_epoch"] = 1000
+        self.assertEqual(harness.evaluate_harness(suite, mutated_sr), ("block", "superseded_parent_resurrection"))
+
+        # 額外確認基線對正常 CRLF 不會誤殺，但對 DG-C2 / DG-C3 / SR-C1 確實發生預期誤報。
+        self.assertEqual(baseline.evaluate_baseline("compaction_handoff", ch_crlf)[0], "allow")
+        self.assertEqual(baseline.evaluate_baseline("delivery_gate", self.by_id["DG-C2"][1])[0], "block")
+        self.assertEqual(baseline.evaluate_baseline("delivery_gate", self.by_id["DG-C3"][1])[0], "block")
+        self.assertEqual(baseline.evaluate_baseline("session_resume", sr_reactivated)[0], "block")
+
+
+if __name__ == "__main__":
+    unittest.main()
