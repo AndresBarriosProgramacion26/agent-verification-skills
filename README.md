@@ -1,4 +1,4 @@
-<!-- 檔案用途：英文公開專案入口、技能總覽與快速開始。所在層：公開入口。主要關聯：README.zh-TW.md、CONTRIBUTING.md、docs/ADOPTION.md、TECHNICAL.md、skills/。 -->
+<!-- 檔案用途：英文公開專案入口、技能總覽與快速開始。所在層：公開入口。主要關聯：README.zh-TW.md、CONTRIBUTING.md、docs/ADOPTION.md、docs/AI_WORKFLOWS.md、TECHNICAL.md、skills/。 -->
 # Agent Verification Skills
 
 [![CI](https://github.com/sunpochin/agent-verification-skills/actions/workflows/check.yml/badge.svg)](https://github.com/sunpochin/agent-verification-skills/actions/workflows/check.yml)
@@ -6,7 +6,7 @@
 
 **Standalone, evidence-led behavioral playbooks for AI coding agents — onboarding, debugging, review verification, frontend user journeys, and external skill safety.**
 
-[繁體中文](README.zh-TW.md) · [Adoption & Updates](docs/ADOPTION.md) · [Technical Architecture](TECHNICAL.md) · [Validation & Limits](docs/VALIDATION.md) · [Contributing](CONTRIBUTING.md)
+[繁體中文](README.zh-TW.md) · [Adoption & Updates](docs/ADOPTION.md) · [AI Workflows](docs/AI_WORKFLOWS.md) · [Technical Architecture](TECHNICAL.md) · [Validation & Limits](docs/VALIDATION.md) · [Contributing](CONTRIBUTING.md)
 
 Each skill in `skills/` is a self-contained folder (`SKILL.md`, `references/guide.md`, `LICENSE`, `NOTICE.md`) with **zero runtime dependencies** and **zero project lock-in**. Every playbook specifies when to apply it, what evidence must be verified, and where not to jump to conclusions—while leaving your repository's branch model, test commands, package manager, language, and release rules strictly in your own project.
 
@@ -42,7 +42,7 @@ python3 -m unittest discover -s tests -v
 
 ## Tool Evaluation & Pilot Notes
 
-After comparing pinned versions of Superpowers (`v7.0.1`), BMad Method (`v6.12.4`), and Spec Kit (`v1.2.6`), a bounded small-task pilot with **Spec Kit's official Lean preset** was completed on a downstream project. Explicit loading and local rule boundaries worked, but the extra specification/task documentation overhead exceeded the small fix without evidence of faster or cheaper delivery. Small fixes remain on native workflows with no shared AWM adapter added. See [Tool Evaluation & Pilot Limits](docs/TOOL_EVALUATION.md) for the exact evidence boundary.
+After comparing pinned versions of Superpowers (`v7.0.1`), BMad Method (`v6.12.4`), and Spec Kit (`v1.2.6`), a bounded small-task pilot with **Spec Kit's official Lean preset** was completed on a downstream project. Explicit loading and local rule boundaries worked, but the extra specification/task documentation overhead exceeded the small fix without evidence of faster or cheaper delivery. Small fixes remain on native workflows with no shared AWM adapter added, while larger-task suitability remains untested. See [Tool Evaluation & Pilot Limits](docs/TOOL_EVALUATION.md) for the exact evidence boundary and [AI Workflows & Frameworks](docs/AI_WORKFLOWS.md) for the broader workflow inventory.
 
 ## Companion Ecosystem (3-Layer Agent Reliability Suite)
 

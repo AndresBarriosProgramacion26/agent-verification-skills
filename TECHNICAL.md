@@ -1,4 +1,4 @@
-<!-- 檔案用途：先解釋使用方法，再記錄邊界與取捨。所在層：設計文件。主要關聯：README.md、docs/ADOPTION.md、docs/VALIDATION.md。 -->
+<!-- 檔案用途：先解釋使用方法，再記錄邊界與取捨。所在層：設計文件。主要關聯：README.md、docs/ADOPTION.md、docs/AI_WORKFLOWS.md、docs/VALIDATION.md。 -->
 # 設計與取捨 / Design decisions
 
 > Repository identity is **Agent Verification Skills** (`sunpochin/agent-verification-skills`). The five `skills/awm-*` directory names and skill IDs remain unchanged so downstream consumer lockfiles and pinned copies do not break.
@@ -50,6 +50,18 @@ The later Dance Stamp #249 / PR #250 pilot used Spec Kit v1.2.6 with official Le
 The comparison separately records jia-jian-log PR #1401 at its exact head/base: confirmed task-clone support and synthetic independent-clone/submodule tests remain in an open, unmerged product PR. CI success and a completed bot summary coexist with a pending review status. This does not change staging policy or establish candidate execution, linked-worktree/submodule support, arbitrary desktop clone attachment or Mission Control acceptance. The two products' v0.1.0 lock manifests match; their 33 upstream files were not rehashed in this pass.
 
 Submodules can replace a manual per-file version manifest with a Git commit pin, but initialization, source/commit availability, dirty-tree detection, integrity checks, CI and public scanning still need product-specific review. Relaxing workspace policy supplies a clone alternative; it does not fix linked worktrees with submodules. Keep pinned copies for now and decide how much shared AWM content is useful before changing distribution. Use only necessary synthetic cases before an authorized product trial; no new test framework is a prerequisite. Package checks establish documentation/bundle structure, not independent behavioral review or adoption benefits.
+
+## AI workflows, skills, and framework inventory
+
+<!-- 說明為何建立專門清單：記錄參考與評估過的工作流與框架（Spec Kit、pstack、gstack、gbrain、AWM 等），釐清選型邊界與未實測限制，避免將個別產品政策混入共用方法。 -->
+For a consolidated inventory of workflows, skills, and frameworks evaluated or referenced alongside this collection (including GitHub Spec Kit, pstack, gstack, gbrain, Superpowers, BMad Method, Serena, and a scoped downstream two-tier example), see [AI Workflows & Frameworks](docs/AI_WORKFLOWS.md).
+
+### Design decisions and rejected alternatives
+
+- **Verification-First and Thin Adapters over Heavy Runtimes**: We rejected incorporating heavy autonomous multi-agent orchestration frameworks (such as BMad or Superpowers' default runtime) into the shared core. These introduce unwanted assumptions (e.g., hardcoded `npm install` or destructive `rm -rf` operations) that conflict with adopting projects' local safety policies and package-manager baselines. Instead, we keep the core `skills/awm-*` methods purely text-based and zero-dependency, adhering to the Agent Skills specification.
+- **Pragmatic Borrowing from pstack**: Rather than taking on pstack as an all-or-nothing external plugin dependency, we borrow its core engineering concepts—specifically deep root-cause inspection before editing, minimal blast radius, and verifying against running behavior ("Prove It Works"). This informs `awm-debugging` and `awm-review-evidence`.
+- **Borrowing Role Review from gstack and Graph Navigation from gbrain**: Garry Tan's `gstack` models role-based engineering reviews, while `gbrain` models persistent cross-session memory and call-graph traversal (`code-callers`). We reference these conceptual checks without requiring external database daemons (Postgres/PGLite) or a suite of custom slash commands; repositories keep versioned Git receipts and Markdown records (`TECHNICAL.md`) locally.
+- **Spec Kit Lean Trial Limits (Larger Tasks Remain Untested)**: As recorded in Dance Stamp #249 / PR #250, structured spec-driven development (`spec.md` -> `plan.md` -> `tasks.md`) had high documentation overhead for a small patch without demonstrated speed or token savings, so similar small fixes stay on native lightweight workflows. Larger multi-component or cross-team workflows remain **untested** and are treated only as candidates for a separately authorized evaluation rather than established suitability.
 
 ## Offline synthetic agentic benchmark
 
