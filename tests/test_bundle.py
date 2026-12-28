@@ -3,6 +3,8 @@ import hashlib
 import importlib.util
 import json
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -161,6 +163,73 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(check.public_problems(Path("fixture.md"), credential), ["credential-pattern"])
         self.assertEqual(check.public_problems(Path(".env.local"), ""), ["protected-file"])
         self.assertEqual(check.public_problems(Path("guide.md"), "/Users/example/project"), [])
+
+
+class CheckCliTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        (self.root / "skills").mkdir()
+        (self.root / "scripts").mkdir()
+        shutil.copyfile(ROOT / "scripts/check.py", self.root / "scripts/check.py")
+        notice = b"synthetic notice"
+        (self.root / "LICENSE").write_bytes(notice)
+        (self.root / "provenance.json").write_text(json.dumps({
+            "skills": [], "sourceLicenseSha256": hashlib.sha256(notice).hexdigest(),
+        }))
+
+    def run_check(self, *flags):
+        return subprocess.run(
+            [sys.executable, "scripts/check.py", *flags],
+            cwd=self.root, capture_output=True, text=True, timeout=10,
+        )
+
+    def test_json_success(self):
+        result = self.run_check("--json")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(json.loads(result.stdout), {"ok": True, "errors": []})
+
+    def test_json_reports_categories_without_sensitive_text(self):
+        token = "ghp_" + "x" * 36
+        home = "/" + "Users/sample-user"
+        (self.root / "sample.md").write_text(token + "\n" + home)
+        (self.root / ".env.local").write_text("synthetic")
+        (self.root / (token + ".key")).touch()
+        nested = self.root / "Users" / "sample-user"
+        nested.mkdir(parents=True)
+        (nested / "binary.dat").write_bytes(b"\xff")
+        result = self.run_check("--json")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr, "")
+        for value in (token, "sample-user", str(self.root)):
+            self.assertNotIn(value, result.stdout)
+        report = json.loads(result.stdout)
+        self.assertIs(report["ok"], False)
+        self.assertCountEqual(report["errors"], [
+            {"path": "sample.md", "category": "credential-pattern"},
+            {"path": "sample.md", "category": "personal-home-path"},
+            {"path": ".env.local", "category": "protected-file"},
+            {"path": None, "category": "protected-file"},
+            {"path": None, "category": "unexpected-binary"},
+        ])
+
+    def test_unreadable_bundle_still_produces_json(self):
+        (self.root / "provenance.json").unlink()
+        result = self.run_check("--json")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(json.loads(result.stdout), {
+            "ok": False, "errors": [{"path": None, "category": "validation-error"}],
+        })
+
+    def test_default_diagnostics_stay_on_stderr(self):
+        (self.root / ".env").touch()
+        result = self.run_check()
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr, ".env: protected-file\n")
 
 
 if __name__ == "__main__":
