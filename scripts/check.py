@@ -10,6 +10,15 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 IGNORED = {".git", "__pycache__", ".venv", "node_modules", "dist"}
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def is_allowed_asset_png(relative, path):
+    # 僅放行根目錄 assets/ 直接層級且副檔名為小寫 .png 的 PNG 簽章檔，避免子目錄或大小寫差異突破 assets/*.png 邊界。
+    if len(relative.parts) != 2 or relative.parts[0] != "assets" or path.suffix != ".png":
+        return False
+    with path.open("rb") as stream:
+        return stream.read(len(PNG_SIGNATURE)) == PNG_SIGNATURE
 
 
 def public_problems(path, content):
@@ -118,6 +127,8 @@ def validate_repository(root):
         # 先拒絕敏感檔名，不為了掃描而讀取這些檔案的內容。
         problems = public_problems(relative, "")
         if not problems:
+            if is_allowed_asset_png(relative, path):
+                continue
             try:
                 content = path.read_text()
             except UnicodeDecodeError:

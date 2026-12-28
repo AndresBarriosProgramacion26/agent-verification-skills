@@ -8,6 +8,8 @@
 
 [繁體中文](README.zh-TW.md) · [Adoption & Updates](docs/ADOPTION.md) · [AI Workflows](docs/AI_WORKFLOWS.md) · [Technical Architecture](TECHNICAL.md) · [Validation & Limits](docs/VALIDATION.md) · [Contributing](CONTRIBUTING.md)
 
+![Agent Verification Skills lifecycle playbooks and 3-layer agent reliability suite](assets/hero-skills-flow.svg)
+
 Each skill in `skills/` is a self-contained folder (`SKILL.md`, `references/guide.md`, `LICENSE`, `NOTICE.md`) with **zero runtime dependencies** and **zero project lock-in**. Every playbook specifies when to apply it, what evidence must be verified, and where not to jump to conclusions—while leaving your repository's branch model, test commands, package manager, language, and release rules strictly in your own project.
 
 | Skill | Purpose |
