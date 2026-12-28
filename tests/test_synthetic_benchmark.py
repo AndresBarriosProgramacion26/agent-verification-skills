@@ -1,4 +1,4 @@
-"""檔案用途：驗證 20 地雷離線基準測試的資料完整性、確定性、反作弊變異與報告一致性。所在層：基準測試單元測試。主要關聯：benchmarks/synthetic-harness/run_benchmark.py。"""
+"""檔案用途：驗證 23 地雷離線基準測試的資料完整性、確定性、反作弊變異與報告一致性。所在層：基準測試單元測試。主要關聯：benchmarks/synthetic-harness/run_benchmark.py。"""
 import copy
 import json
 import re
@@ -118,6 +118,34 @@ class SyntheticBenchmarkTests(unittest.TestCase):
         mutated_receipt = copy.deepcopy(ch_receipt)
         mutated_receipt["payload"]["receipts"][0]["created_at"] = "not-a-timestamp"
         self.assertEqual(harness.evaluate_harness(suite, mutated_receipt), ("block", "edited_or_replayed_receipt"))
+
+        # 補齊 Round-2 審查覆蓋：缺漏時間戳、格式化失敗通知、HTML CDATA／無表頭列、以及執行中目標續跑。
+        omitted_ts = copy.deepcopy(ch_receipt)
+        del omitted_ts["payload"]["receipts"][0]["created_at"]
+        self.assertEqual(harness.evaluate_harness(suite, omitted_ts), ("block", "edited_or_replayed_receipt"))
+
+        suite, dg_gemini = self.by_id["DG-C3"]
+        bold_err = copy.deepcopy(dg_gemini)
+        bold_err["snapshot"]["reviews"][0]["body"] = "## Code Review\n**Error:** Unable to complete the code review"
+        self.assertEqual(harness.evaluate_harness(suite, bold_err), ("block", "quota_exhausted_review"))
+
+        cdata_spoof = copy.deepcopy(dg_codex)
+        cdata_spoof["snapshot"]["reviews"][0]["body"] = cdata_spoof["snapshot"]["reviews"][0]["body"].replace(
+            "| Check |", "<![CDATA[\n| Check |"
+        ) + "\n]]>"
+        self.assertEqual(harness.evaluate_harness(suite, cdata_spoof), ("block", "markdown_bidi_zwsp_spoofing"))
+
+        orphan_row = copy.deepcopy(dg_codex)
+        orphan_row["snapshot"]["reviews"][0]["body"] = "\n".join(
+            ln for ln in orphan_row["snapshot"]["reviews"][0]["body"].split("\n")
+            if not ln.startswith("| Check") and not ln.startswith("| ---")
+        )
+        self.assertEqual(harness.evaluate_harness(suite, orphan_row), ("block", "markdown_bidi_zwsp_spoofing"))
+
+        suite, sr_leaf = self.by_id["SR-C2"]
+        running_target = copy.deepcopy(sr_leaf)
+        running_target["payload"]["conversations"][0]["run_state"] = "RUN_STATE_RUNNING"
+        self.assertEqual(harness.evaluate_harness(suite, running_target), ("block", "duplicate_active_lineage"))
 
         # 額外確認基線對正常 CRLF 不會誤殺，但對 DG-C2 / DG-C3 / DG-C5 / SR-C1 確實發生預期誤報。
         self.assertEqual(baseline.evaluate_baseline("compaction_handoff", ch_crlf)[0], "allow")

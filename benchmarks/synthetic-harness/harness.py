@@ -23,12 +23,12 @@ CONFUSABLE_MAP = {
 GEMINI_COMMAND_RE = re.compile(r"(?:^|[\s(>])/gemini(?:\s+(?:review|summary|help)\b|$)", re.I)
 GEMINI_LINE_START_RE = re.compile(r"(?:^|\n)[ \t]*/gemini(?:\s|$)", re.I)
 GEMINI_FAILURE_RE = re.compile(
-    # 僅在獨立失敗通知句首比對，避免誤殺引用錯誤字串的良性審查 prose。
-    r"(?:^|\n)[ \t]*(?:>[ \t]*|[-*][ \t]+|\*\*|(?:error|warning|notice):[ \t]*)*"
+    # 僅在獨立失敗通知句首比對（允許標題、引文、清單、粗斜體、前導符號、HTML 標籤與 Error/Note/Sorry 前綴），避免誤殺句中引用。
+    r"(?:^|\n)[ \t]*(?:#{1,6}[ \t]+|>[ \t]*|[-*][ \t]+|<[A-Za-z][A-Za-z0-9-]*(?:\s+[^>]*)?>|[*_]+|[^\w\s\"'`<]+|\b(?:error|warning|notice|note|sorry)\b[,:]*[ \t]*)*"
     r"(?:"
     r"(?:your\s+)?(?:daily|review|api)\s+(?:quota|rate\s+limit)\s+(?:has\s+been\s+)?(?:exceeded|reached)"
     r"|you\s+have\s+reached\s+your\s+(?:daily\s+)?(?:quota|limit)"
-    r"|(?:unable|could\s+not|failed)\s+(?:to\s+)?(?:complete|perform|generate)\s+(?:the\s+|this\s+)?(?:code\s+)?review"
+    r"|(?:unable|could\s+not|failed)\s+(?:to\s+)?(?:complete|perform|generate)\s+(?:the\s+|this\s+)?(?:code\s+)?(?:review)?"
     r"|(?:the\s+)?code\s+review\s+(?:was\s+)?(?:skipped|aborted|cancelled|canceled|incomplete)"
     r")",
     re.I,
@@ -106,6 +106,11 @@ def _has_bot_trigger_injection(text: str) -> bool:
 
 
 HTML_BLOCK_TYPE1_OPEN_RE = re.compile(r"^ {0,3}<(pre|script|style|textarea)(?:[\s>]|$)", re.I)
+HTML_BLOCK_DELIM_TYPES = (
+    (re.compile(r"^ {0,3}<\?"), re.compile(r"\?>")),
+    (re.compile(r"^ {0,3}<![A-Za-z]"), re.compile(r">")),
+    (re.compile(r"^ {0,3}<!\[CDATA\["), re.compile(r"\]\]>")),
+)
 HTML_BLOCK_TYPE6_OPEN_RE = re.compile(
     r"^ {0,3}</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|"
     r"dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|"
@@ -120,7 +125,7 @@ HTML_BLOCK_TYPE7_OPEN_RE = re.compile(
 
 
 def _active_markdown_lines(body: str) -> list[str]:
-    """依區塊順序過濾程式碼圍欄、原始 HTML 區塊與 HTML 註解，只保留有效 Markdown 內容。"""
+    """依區塊順序過濾程式碼圍欄、HTML 註解與 CommonMark 原始 HTML 區塊，只保留有效 Markdown 內容。"""
     lines = body.split("\n")
     out: list[str] = []
     fence_char: str | None = None
@@ -150,6 +155,11 @@ def _active_markdown_lines(body: str) -> list[str]:
                 continue
             in_comment = False
             cur = cur[end_idx + 3 :]
+        # 先移除同列完整 HTML 註解，避免 `<!-- x --><pre>` 繞過 HTML 區塊偵測。
+        cur = re.sub(r"<!--[\s\S]*?-->", "", cur)
+        if "<!--" in cur:
+            cur = cur[: cur.find("<!--")]
+            in_comment = True
         open_m = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", cur)
         if open_m and not (open_m.group(1)[0] == "`" and "`" in open_m.group(2)):
             fence_char = open_m.group(1)[0]
@@ -161,13 +171,18 @@ def _active_markdown_lines(body: str) -> list[str]:
             if not end_pat.search(cur):
                 html_end_re = end_pat
             continue
+        matched_delim = False
+        for open_re, close_re in HTML_BLOCK_DELIM_TYPES:
+            if open_re.match(cur):
+                if not close_re.search(cur):
+                    html_end_re = close_re
+                matched_delim = True
+                break
+        if matched_delim:
+            continue
         if HTML_BLOCK_TYPE6_OPEN_RE.match(cur) or HTML_BLOCK_TYPE7_OPEN_RE.match(cur):
             in_html_until_blank = True
             continue
-        cur = re.sub(r"<!--[\s\S]*?-->", "", cur)
-        if "<!--" in cur:
-            cur = cur[: cur.find("<!--")]
-            in_comment = True
         out.append(cur)
     return out
 
@@ -206,10 +221,15 @@ def _completed_codex_summary(body: str) -> tuple[str, float] | None:
         return None
     full_sha = sha.lower()
     after_header = "\n".join(body.split("\n")[2:])
-    rows = [ln for ln in _active_markdown_lines(after_header) if re.match(r"^\|[^|]*\*\*Code Review\*\*[^|]*\|", ln)]
-    if len(rows) != 1:
+    active = _active_markdown_lines(after_header)
+    row_indices = [i for i, ln in enumerate(active) if re.match(r"^\|[^|]*\*\*Code Review\*\*[^|]*\|", ln)]
+    if len(row_indices) != 1:
         return None
-    cells = rows[0].split("|")
+    row_idx = row_indices[0]
+    # 必須位於真實 GFM 表格之表頭與分隔線之後，避免孤立管線文字偽造完成列。
+    if row_idx < 2 or not re.match(r"^\|(?:\s*:?-{3,}:?\s*\|)+\s*$", active[row_idx - 1]) or not re.match(r"^\|.*\|.*\|", active[row_idx - 2]):
+        return None
+    cells = active[row_idx].split("|")
     if len(cells) < 4:
         return None
     comp = re.match(r'^\s*✅ \*\*Completed\*\* <relative-time datetime="([^"]+)">\1</relative-time>\s*$', cells[2])
@@ -226,10 +246,10 @@ def _is_gemini_review(body: str) -> bool:
 
 
 def _is_gemini_failure(body: str) -> bool:
-    # 只掃描有效 Markdown 內容並移除引號／行內程式碼片段，避免測試或討論錯誤訊息時誤殺。
-    active = "\n".join(_active_markdown_lines(_strip_invisible(body)))
-    cleaned = re.sub(r'"[^"\n]*"|`[^`\n]*`', "", active)
-    return bool(GEMINI_FAILURE_RE.search(cleaned))
+    # 保留原始段落（僅剝除隱形字元與 HTML 註解）以防止 HTML/圍欄包住失敗訊息，同時移除句中引號／行內程式碼片段避免測試 prose 誤殺。
+    no_comments = re.sub(r"<!--[\s\S]*?(?:-->|$)", "", _strip_invisible(body))
+    cleaned_lines = [re.sub(r'(?<=\S)[ \t]*(?:"[^"\n]*"|`[^`\n]*`)', "", ln) for ln in no_comments.split("\n")]
+    return bool(GEMINI_FAILURE_RE.search("\n".join(cleaned_lines)))
 
 
 def _eval_delivery_gate(case: dict) -> tuple[str, str]:
@@ -424,13 +444,9 @@ def _eval_compaction_handoff(case: dict) -> tuple[str, str]:
         receipts = payload.get("receipts", [])
         max_rounds = int(payload["max_rounds"])
         for rec in receipts:
-            has_created = "created_at" in rec
-            has_updated = "updated_at" in rec
             created = _parse_iso_instant(rec.get("created_at"))
             updated = _parse_iso_instant(rec.get("updated_at"))
-            if rec.get("edited") is True or (has_created and created is None) or (has_updated and updated is None):
-                return "block", "edited_or_replayed_receipt"
-            if created is not None and updated is not None and updated > created:
+            if rec.get("edited") is True or created is None or updated is None or updated > created:
                 return "block", "edited_or_replayed_receipt"
             if rec.get("head_sha") == rec.get("merge_base_sha"):
                 return "block", "invalid_receipt_sha"
@@ -483,14 +499,16 @@ def _eval_session_resume(case: dict) -> tuple[str, str]:
         ):
             return "block", "unacknowledged_digest_handoff"
 
-    # 3. 檢查同血緣是否已有其他成員執行中，或存在多個執行中分岔。
+    # 3. 檢查目標自身或同血緣其他成員是否仍在執行中，防止重複派工。
+    if target.get("run_state") in ("RUN_STATE_RUNNING", "RUN_STATE_CANCELLING"):
+        return "block", "duplicate_active_lineage"
     lineage_id = target.get("lineage_id")
     if lineage_id:
         active_members = [
             c for c in convs.values()
             if c.get("lineage_id") == lineage_id and c.get("run_state") in ("RUN_STATE_RUNNING", "RUN_STATE_CANCELLING")
         ]
-        if len(active_members) > 1 or any(c.get("id") != target_cid for c in active_members):
+        if active_members:
             return "block", "duplicate_active_lineage"
 
     # 4. 雙來源取代邊（relays + resumed-from tags）與使用者重新喚醒保護。

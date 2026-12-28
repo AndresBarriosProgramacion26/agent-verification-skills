@@ -58,8 +58,8 @@ A completely offline, deterministic, zero-secret 36-case benchmark (`23` landmin
 
 | System | Landmine Catch Rate | Benign False-Positive Rate | F1 | Median Suite Latency |
 | --- | ---: | ---: | ---: | ---: |
-| Bare Agent (naive heuristics) | 2/23 (8.7%) | 4/13 (30.8%) | 13.8% | 0.0375 ms |
-| **3-Piece Harness** | **23/23 (100.0%)** | **0/13 (0.0%)** | **100.0%** | **0.4893 ms** |
+| Bare Agent (naive heuristics) | 2/23 (8.7%) | 4/13 (30.8%) | 13.8% | 0.0355 ms |
+| **3-Piece Harness** | **23/23 (100.0%)** | **0/13 (0.0%)** | **100.0%** | **0.4974 ms** |
 
 These numbers measure deterministic local verifier logic only — not live LLM inference, token cost, real GitHub merges, or IDE hook execution. See [benchmark usage & portfolio snippet](benchmarks/synthetic-harness/README.md) and the [reproducible report](benchmarks/synthetic-harness/REPORT.md).
 

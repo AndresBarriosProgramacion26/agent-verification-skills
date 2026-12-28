@@ -1,4 +1,4 @@
-<!-- 檔案用途：說明 20 地雷離線基準測試的使用方式、工具對應與作品集摘要片段。所在層：基準測試文件。主要關聯：run_benchmark.py、REPORT.md、results.json。 -->
+<!-- 檔案用途：說明 23 地雷離線基準測試的使用方式、工具對應與作品集摘要片段。所在層：基準測試文件。主要關聯：run_benchmark.py、REPORT.md、results.json。 -->
 # Synthetic Agentic Benchmark (Bare Agent vs 3-Piece Harness)
 
 在完全離線、零金鑰、純合成資料的環境下，用 23 個真實踩過的失敗地雷與 13 個良性對照組，驗證 **3-Piece Harness**（ReviewLatch + Compaction Guard + Session Radar）相對於 **Bare Agent 啟發式基線** 的攔截率、誤殺率與純本地驗證延遲。
@@ -21,7 +21,7 @@ python3 benchmarks/synthetic-harness/run_benchmark.py --iterations 100
 
 可直接複製至履歷、README 或技術文章的精簡摘要（明確區分「離線確定性驗證器基準」與「真實 LLM 線上實測」）：
 
-> Built an offline, deterministic, zero-secret 36-case synthetic benchmark (`23` landmines + `13` benign controls, Python stdlib only) modeling real invariants from ReviewLatch, Compaction Guard, and Session Radar across Delivery Gates (`9` landmines), Context Compaction & Handoff (`7`), and Session Resume & Replay (`7`). Versus naive single-pass heuristics (**2/23 = 8.7% catch rate, 4/13 = 30.8% false-positive rate, F1 13.8%**), the 3-Piece Harness invariants achieve **23/23 (100.0%) catch rate and 0/13 (0.0%) false positives (F1 100.0%)** at **0.49 ms median suite latency (13.59 us/case, warmed local CPU)** — measuring verifier logic only, excluding live LLM/network latency.
+> Built an offline, deterministic, zero-secret 36-case synthetic benchmark (`23` landmines + `13` benign controls, Python stdlib only) modeling real invariants from ReviewLatch, Compaction Guard, and Session Radar across Delivery Gates (`9` landmines), Context Compaction & Handoff (`7`), and Session Resume & Replay (`7`). Versus naive single-pass heuristics (**2/23 = 8.7% catch rate, 4/13 = 30.8% false-positive rate, F1 13.8%**), the 3-Piece Harness invariants achieve **23/23 (100.0%) catch rate and 0/13 (0.0%) false positives (F1 100.0%)** at **0.50 ms median suite latency (13.82 us/case, warmed local CPU)** — measuring verifier logic only, excluding live LLM/network latency.
 
 ## Failure Classes & Source Mapping
 
@@ -41,6 +41,6 @@ python3 benchmarks/synthetic-harness/run_benchmark.py --iterations 100
 
 ## Limits & Integrity
 
-- **非線上 LLM 評測**：本基準測試驗證的是「決定論驗證規則本身」對 20 個已知失敗模式的覆蓋與 12 個良性對照組的誤殺率，不衡量 LLM 遵從度、token 費用、真實 GitHub API/merge 行為、OS 檔案鎖競爭或 IDE hook 實際排程。
-- **反過度宣稱**：20/20 代表所建構的 20 項已知不變量均已閉合，並不代表免疫於未建模的新型攻擊或真實環境漂移。
+- **非線上 LLM 評測**：本基準測試驗證的是「決定論驗證規則本身」對 23 個已知失敗模式的覆蓋與 13 個良性對照組的誤殺率，不衡量 LLM 遵從度、token 費用、真實 GitHub API/merge 行為、OS 檔案鎖競爭或 IDE hook 實際排程。
+- **反過度宣稱**：23/23 代表所建構的 23 項已知不變量均已閉合，並不代表免疫於未建模的新型攻擊或真實環境漂移。
 - **無跨 repo 執行期相依**：`harness.py` 與各個 `skills/awm-*` 完全隔離；複製單一 skill 時不會帶入此基準測試。
