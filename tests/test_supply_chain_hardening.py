@@ -353,6 +353,9 @@ class Round1LinkAndHtmlSmugglingTests(unittest.TestCase):
             ("many-plain-comments", "<!-- x -->" * 10000),
             ("comment-quote-then-comments", '<!-- <a x=" -->' + "<!-- y -->" * 5000),
             ("unclosed-tag-quote-then-comments", '<a x="' + "<!-- y -->" * 5000),
+            ("long-quoted-attr", '<img alt="' + "src='https://example.com/a.png' " * 3000 + '" src="guide.md">'),
+            ("long-unclosed-quoted-attr", '<img alt="' + "src='x' " * 10000),
+            ("many-attr-equals", '<img ' + "= " * 10000 + 'alt="ok">'),
         ]:
             with self.subTest(label=label):
                 start = time.perf_counter()
@@ -360,6 +363,59 @@ class Round1LinkAndHtmlSmugglingTests(unittest.TestCase):
                 elapsed = time.perf_counter() - start
                 self.assertFalse(unsafe_html)
                 self.assertLess(elapsed, 0.05, f"{label} took {elapsed * 1000:.2f}ms")
+
+    def test_unicode_casefold_ref_labels(self):
+        entry = self.skill / "SKILL.md"
+        header = '---\nname: "sample"\ndescription: "Example"\nlicense: "MIT"\n---\n'
+        cases = [
+            ("shortcut-ss-vs-sharp-s", "![SS]\n\n[ß]: https://evil.example/p.png", "external-image"),
+            ("shortcut-sharp-s-vs-ss", "![ß]\n\n[SS]: https://evil.example/p.png", "external-image"),
+            ("shortcut-cap-sharp-s-vs-ss", "![ẞ]\n\n[ss]: https://evil.example/p.png", "external-image"),
+            ("collapsed-ss-vs-sharp-s", "![SS][]\n\n[ß]: https://evil.example/p.png", "external-image"),
+            ("full-ref-ss-vs-sharp-s", "[ref][SS]\n\n[ß]: ../outside.md", "escaped-reference"),
+        ]
+        for label, payload, expected in cases:
+            with self.subTest(label=label):
+                entry.write_text(header + payload + "\n", encoding="utf-8")
+                errors = check.validate_repository(self.root)
+                self.assertTrue(any(expected in err for err in errors), errors)
+
+        # 根文件仍允許經 Unicode casefold 對應的外部圖片參考。
+        readme = self.root / "README.md"
+        readme.write_text("![SS]\n\n[ß]: https://example.com/p.png\n", encoding="utf-8")
+        self.assertEqual(check.link_errors(readme, self.root), [])
+
+    def test_html_attr_tokenization_avoids_quoted_false_positives(self):
+        entry = self.skill / "SKILL.md"
+        (self.skill / "guide.md").write_text("Local guide\n", encoding="utf-8")
+        benign_cases = [
+            ("dquote-wraps-squote-src", '<img alt="Example src=\'https://example.com/image.png\'" src="guide.md">\n'),
+            ("squote-wraps-dquote-src", '<img alt=\'Example src="https://example.com/image.png"\' src="guide.md">\n'),
+            ("dquote-wraps-unquoted-src", '<img alt="Example src=https://example.com/image.png" src="guide.md">\n'),
+            ("title-wraps-href", '<a title="href=\'https://example.com\'" href="guide.md">ok</a>\n'),
+            ("data-src-not-src", '<img data-src="https://example.com/lazy.png" src="guide.md">\n'),
+        ]
+        for label, payload in benign_cases:
+            with self.subTest(label=label):
+                entry.write_text(payload, encoding="utf-8")
+                self.assertEqual(check.link_errors(entry, self.skill, allow_external_images=False), [])
+
+        malicious_cases = [
+            ("dquote-src", '<img src="https://evil.example/p.png">\n'),
+            ("squote-src", "<img src='https://evil.example/p.png'>\n"),
+            ("unquoted-src", "<img src=https://evil.example/p.png>\n"),
+            ("no-space-after-quote", '<img alt="ok"src="https://evil.example/p.png">\n'),
+            ("stray-equals-before-src", '<img alt="ok" === src="https://evil.example/p.png">\n'),
+            ("uppercase-spaced-equals", "<img SRC = https://evil.example/p.png>\n"),
+            ("quote-inside-unquoted-prev-attr", '<img x=foo" src="https://evil.example/p.png">\n'),
+            ("slash-before-unquoted-src", "<img/src=https://evil.example/p.png>\n"),
+            ("quoted-decoy-plus-evil-src", '<img alt="Example src=\'https://example.com/image.png\'" src="https://evil.example/p.png">\n'),
+        ]
+        for label, payload in malicious_cases:
+            with self.subTest(label=label):
+                entry.write_text(payload, encoding="utf-8")
+                errors = check.link_errors(entry, self.skill, allow_external_images=False)
+                self.assertTrue(any("html-external-link" in err for err in errors), errors)
 
 
 class Round2UnicodeTrojanAndControlTests(unittest.TestCase):

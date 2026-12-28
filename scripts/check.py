@@ -91,9 +91,7 @@ ASCII_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 # Markdown 與 HTML 連結偷渡掃描規則；複雜配對與標籤掃描改以線性掃描器實作，避免正則回溯 ReDoS 與語法繞過。
 AUTOLINK_RE = re.compile(r"<([a-zA-Z][a-zA-Z0-9+.-]*:[^<>\s]+)>")
 HTML_TAG_START_RE = re.compile(r"<([a-zA-Z][a-zA-Z0-9:-]*)(?=[\s/>])")
-HTML_ATTR_RE = re.compile(
-    r"""(?i)\b(href|src|srcset|xlink:href|data|action|formaction)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))"""
-)
+HTML_LINK_ATTRS = {"href", "src", "srcset", "xlink:href", "data", "action", "formaction"}
 DANGEROUS_HTML_TAGS = {"script", "iframe", "object", "embed", "form", "meta", "base", "svg", "style"}
 HTML_LINK_TAGS = {"a", "img", "link", "area", "source", "audio", "video", "track"}
 
@@ -143,8 +141,8 @@ def _multi_unquote(value, rounds=3):
 
 
 def _normalize_ref_label(raw_label):
-    """正規化參考連結標籤，保留反斜線跳脫以精確對應 CommonMark 定義。"""
-    return re.sub(r"\s+", " ", raw_label.strip().lower())
+    """正規化參考連結標籤，使用 Unicode casefold 並保留反斜線跳脫以對應 CommonMark 定義。"""
+    return re.sub(r"\s+", " ", raw_label.strip().casefold())
 
 
 def _strip_container_prefix(line):
@@ -499,6 +497,53 @@ def _iter_html_tags(text):
     yield from _scan_html_tags_range(text, 0, len(text), parse_comments=True)
 
 
+def _iter_html_attrs(attrs_text):
+    """線性掃描 HTML 標籤屬性，避免正則把引號內文字誤判為獨立連結屬性。"""
+    pos = 0
+    length = len(attrs_text)
+    while pos < length:
+        while pos < length and (attrs_text[pos].isspace() or attrs_text[pos] == "/"):
+            pos += 1
+        if pos >= length:
+            break
+        name_start = pos
+        while (
+            pos < length
+            and not attrs_text[pos].isspace()
+            and attrs_text[pos] not in "/="
+        ):
+            pos += 1
+        if pos == name_start:
+            # 略過孤立的 '='，確保異常標記仍會單調前進且維持線性時間。
+            pos += 1
+            continue
+        name = attrs_text[name_start:pos].lower()
+        while pos < length and attrs_text[pos].isspace():
+            pos += 1
+        if pos >= length or attrs_text[pos] != "=":
+            continue
+        pos += 1
+        while pos < length and attrs_text[pos].isspace():
+            pos += 1
+        if pos >= length:
+            yield name, ""
+            break
+        ch = attrs_text[pos]
+        if ch in ('"', "'"):
+            close_pos = attrs_text.find(ch, pos + 1)
+            if close_pos == -1:
+                yield name, attrs_text[pos + 1 :]
+                break
+            yield name, attrs_text[pos + 1 : close_pos]
+            pos = close_pos + 1
+        else:
+            val_start = pos
+            # 未加引號的值依 HTML5 僅在空白停止，避免值內殘留引號吞掉後續真實屬性。
+            while pos < length and not attrs_text[pos].isspace():
+                pos += 1
+            yield name, attrs_text[val_start:pos]
+
+
 def _extract_markdown_links(text):
     """抽取 inline、巢狀外層、參考式、自動連結與 HTML 標籤，並標記危險標籤。"""
     ref_defs, ref_targets = _extract_ref_defs(text)
@@ -516,12 +561,9 @@ def _extract_markdown_links(text):
             continue
         if tag not in HTML_LINK_TAGS:
             continue
-        for attr_match in HTML_ATTR_RE.finditer(attrs_text):
-            attr = attr_match.group(1).lower()
-            raw_val = next(
-                (group for group in (attr_match.group(2), attr_match.group(3), attr_match.group(4)) if group is not None),
-                "",
-            )
+        for attr, raw_val in _iter_html_attrs(attrs_text):
+            if attr not in HTML_LINK_ATTRS:
+                continue
             candidates = (
                 [item.strip().split()[0] for item in raw_val.split(",") if item.strip()]
                 if attr == "srcset"
