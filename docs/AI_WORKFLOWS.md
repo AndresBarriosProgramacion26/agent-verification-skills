@@ -27,6 +27,7 @@
 | **子 Agent 驅動規劃** | **Superpowers** (obra) | Subagent-driven、Git Worktree 隔離、Plan 循序執行 | **靜態評估完畢 / 暫緩優先試用** | 預設包含 `npm install` 與 `rm -rf`，與部分採納方套件管理及刪除邊界衝突，須逐一覆寫驗證 |
 | **多角色全週期體系** | **BMad Method** (BMAD-METHOD) | BMM Skills (`bmad-build`)、多角色分工 (PM/Arch/Dev/QA)、`uv` 渲染 | **靜態評估完畢 / 暫緩優先試用** | 框架較龐重，設定與派工成本尚未證明高於效益 |
 | **雙層 Agent 協作（產品範例）** | **Scoped Downstream Example** | 將架構／審查與探路／UI 原型切分的固定版本產品工作流 | **特定採納方範例（非共用規範）** | 僅屬個別專案規則範例（如特定固定版本下之分工與 PR 習慣），不適用於所有採納方 |
+| **長對話無損接力與自動續跑** | **Compaction Guard** (`antigravity-compaction-guard`) | 260k/300k 水位預警、倉庫外 SHA-256 五段式交接錨點、授權範圍內 `--mode continue` 自動續跑 | **選用本機宿主外掛範例（非共用規範）** | 繞開長對話首字延遲斷崖與內建有損壓縮失憶；遇停損或人工核准閘門退回 `--mode idle` |
 | **語意導航與代碼理解** | **Serena** (`oraios/serena`) | LSP 語意導航、代碼記憶體庫、符號精準定位 | **選用本機輔助工具** | 輔助代碼結構定位，非使用本技能庫之前提條件 |
 
 ---
@@ -129,6 +130,21 @@
 1. **高風險變更與架構負責角色**：負責架構決策、生產環境代碼、資料庫遷移、安全政策與最終審查。
 2. **輔助實作與驗證角色**：負責實作草案、介面原型、瀏覽器操作驗證與進度紀錄。
 3. **該範例專案內部約定之交付步驟**：包含淺白摘要、說明原因的程式碼註解、更新設計文件，以及依該專案分支規範推送與開立 PR，並搭配高風險命令防護。
+
+---
+
+### 3.7 宿主外掛範例：長對話無損接力與授權內自動續跑 (Compaction Guard，非共用規範)
+
+<!-- 說明為何記錄於工作流清單而非新增第 6 個 awm-* Skill：handoff_session.py 綁定特定桌面宿主 RPC，不屬於 Claude/Codex/Cursor 通用的跨工具純文字方法；在此對照內建壓縮與 gbrain 的取捨，保留 AWM 五大核心 Skills 的廠商中立性與鎖定指紋穩定。 -->
+- **痛點與對照（內建壓縮 vs. `gbrain` vs. 固定版本外部錨點）**：
+  - **內建上下文壓縮（Lossy Compaction）**：長對話超過 `260k`–`300k` tokens 後首字延遲（TTFT）顯著上升；一旦觸發內建摘要壓縮，常遺失精確檔案路徑、已排除方案與審查輪次，迫使 Agent 重複讀取十多個檔案。
+  - **`gbrain` 外部資料庫記憶**：適合跨週期知識檢索，但需額外維運資料庫與 MCP 服務。
+  - **`Compaction Guard` 無損接力（Zero-DB Pinned Handoff）**：以純 Python 標準庫 Hook 在水位門檻前預警，將五段式狀態（目標與限制、變更檔案、未解檢查、已排除方案、下一步）以 SHA-256 指紋寫入倉庫外私有目錄（`~/.antigravity-anchors`，於 POSIX 採 `0700`/`0600` 權限），不污染 Git 工作區。
+- **預設自動續跑與 Fail-Closed 安全閘門雙軌策略（選用本機宿主設定，不強加於共用技能）**：
+  1. **本機顯式開啟權限**：外掛預設 `auto_relay` 為 `true`（允許授權任務自動建立閒置交接），而 `auto_continue` 預設為 `false`（確保未開啟者維持保守預設）；需於 `~/.antigravity-anchors/policy.json` 顯式設定 `{"auto_continue": true, "auto_relay": true}` 才解鎖自動續跑能力（若 `policy.json` 損毀或不安全，則 fail-closed 兩者皆停用）。
+  2. **未完成任務自動續跑（`--mode continue`）**：當使用者已授權的任務尚未完成而觸發上下文交接時，該宿主配置可執行 `handoff_session.py relay --automatic --mode continue`（搭配寫檔後的 `--anchor-file` 與 `--continue-prompt-file`），建立乾淨新會話並帶入錨點指紋與剩餘步驟自動繼續執行，消除停在空白新視窗等待手動輸入 `continue` 的中斷點。
+  3. **抵達安全閘門退回閒置交接（`--mode idle`）**：若任務已 100% 交付，或剛好抵達需人類明確裁決的邊界（例如：ReviewLatch 達 3 輪阻塞性意見 `P0`/`P1`/`impact-class` 停損、爭議審查意見、未授權資料庫遷移／破壞性指令、或正式分支發布核准），則由呼叫端／外掛適配層（如 `reviewlatch handoff-plan`）切換回 `--mode idle`（`handoff_session.py` 本身亦以 `idle` 為預設並檢查 `auto_continue`），絕不因跨會話接力而重置停損計數或自動升權。
+- **架構邊界取捨**：此機制依賴 Antigravity 宿主本機 `ConversationService`，因此僅記錄為宿主外掛與 ReviewLatch 外掛適配層的實作邊界參考，**不納入 `skills/awm-*` 五大跨工具核心技能**，也不要求非 Antigravity 採納方使用，確保 Claude Code、Codex CLI 等環境採用 AWM 時維持零廠商綁定。
 
 ---
 
