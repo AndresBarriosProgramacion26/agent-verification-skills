@@ -1,6 +1,8 @@
 <!-- 檔案用途：先解釋使用方法，再記錄邊界與取捨。所在層：設計文件。主要關聯：README.md、docs/ADOPTION.md、docs/AI_WORKFLOWS.md、docs/VALIDATION.md。 -->
 # 設計與取捨 / Design decisions
 
+> Repository identity is **Agent Verification Skills** (`sunpochin/agent-verification-skills`). The five `skills/awm-*` directory names and skill IDs remain unchanged so downstream consumer lockfiles and pinned copies do not break.
+
 ## 怎麼用、為什麼有效
 
 像拿一本只教做法的小手冊：挑這次需要的方法，把整個資料夾帶進自己的專案，再照自己的規則操作。手冊提醒你找入口、重現問題、留下證據，但不決定產品怎麼部署或誰能合併。
@@ -17,11 +19,16 @@ Provenance records the MIT baseline. Methods are rewritten from that source, rat
 
 ## Validation
 
+Run `python3 scripts/check.py --json` to read one report from stdout. A clean bundle returns `{"ok": true, "errors": []}` and exits with status 0. A failed check exits with status 1. Each error has a relative `path` and a `category`, such as `missing-file`. A path that matches a sensitive pattern becomes `null`. If the checker cannot read the bundle or parse its metadata, it reports `validation-error` with a null path. The default command keeps its human-readable output.
+
 `scripts/check.py` and `tests/test_bundle.py` use Python's standard library. The checker validates the narrow frontmatter used here (JSON-quoted YAML scalars), required files, names, independent links, unsafe paths and common accidental disclosures. It is not a general YAML parser or proof of trustworthy instructions. The skill-authoring validator also checks frontmatter during initial preparation; it is not a consumer dependency.
 
 Tests copy individual skills into unrelated synthetic layouts. Negative cases remove a reference, add an escaped path or symlink, introduce a source-product dependency, and include a synthetic secret. Maintainer walkthroughs inspect realistic tasks; they do not measure agent effectiveness. See [validation](docs/VALIDATION.md).
 
 ## Rejected alternatives
+
+- **Duplicating deterministic PR enforcement inside `awm-review-evidence`**: *Rejected.* `awm-review-evidence` stays a portable, text-only behavioral playbook (guidance for how an agent should tie evidence to a revision). Deterministic fail-closed GitHub PR gating, check-app pinning, merge-head locking, and read-only merged-history auditing belong in [`sunpochin/reviewlatch`](https://github.com/sunpochin/reviewlatch).
+- **Renaming `skills/awm-*` directories during repository rebrand**: *Rejected.* Renaming folder paths or frontmatter `name` fields would break downstream lockfiles and pinned consumer references.
 
 - A full archive would carry unrelated assumptions; only five concrete workflows are included.
 - Live shared rules or cross-repository links create external-state dependencies. Complete pinned copies preserve independent operation.
@@ -46,12 +53,29 @@ Submodules can replace a manual per-file version manifest with a Git commit pin,
 
 ## AI workflows, skills, and framework inventory
 
-<!-- 說明為何建立專門清單：記錄專案生態系所用之 AI 工作流與框架（Spec Kit、pstack、gstack、gbrain、AWM 等），釐清選型邊界與借鑑要點，避免重蹈過度工程化覆轍。 -->
-For a consolidated inventory of workflows, skills, and frameworks used, piloted, or referenced across this collection and adopting products (including GitHub Spec Kit, pstack, gstack, gbrain, Superpowers, BMad Method, Serena, and our two-tier agent hierarchy), see [AI Workflows & Frameworks](docs/AI_WORKFLOWS.md).
+<!-- 說明為何建立專門清單：記錄參考與評估過的工作流與框架（Spec Kit、pstack、gstack、gbrain、AWM 等），釐清選型邊界與未實測限制，避免將個別產品政策混入共用方法。 -->
+For a consolidated inventory of workflows, skills, and frameworks evaluated or referenced alongside this collection (including GitHub Spec Kit, pstack, gstack, gbrain, Superpowers, BMad Method, Serena, and a scoped downstream two-tier example), see [AI Workflows & Frameworks](docs/AI_WORKFLOWS.md).
 
 ### Design decisions and rejected alternatives
 
-- **Verification-First and Thin Adapters over Heavy Runtimes**: We rejected incorporating heavy autonomous multi-agent orchestration frameworks (such as BMad or Superpowers' default runtime) into the shared core. These introduce unwanted assumptions (e.g., hardcoded `npm install` or destructive `rm -rf` operations) that violate our project safety constitution and package manager baselines. Instead, we keep the core AWM skills purely text-based and zero-dependency, adhering to the Agent Skills specification.
-- **Pragmatic Borrowing from pstack**: Rather than taking on pstack as an all-or-nothing external plugin dependency, we adopt its core engineering tenets—specifically "Go deep first, then fast", the Laziness Protocol (minimal blast radius), and rigorous verification against real running environments (Prove It Works). This directly informs our `awm-debugging` and `awm-review-evidence` methods.
-- **Borrowing Role Review from gstack and Graph Navigation from gbrain**: Garry Tan's `gstack` models an end-to-end engineering team (e.g. founder/CEO reviews with `/plan-ceo-review`, security reviews with `/cso`), while `gbrain` models persistent cross-session memory and call graph traversal (`code-callers`). We embrace these conceptual checks in our review and debugging skills, but reject requiring external database daemons (Postgres/PGLite) or a heavy suite of 20+ custom slash commands for core operations. Instead, we use Git receipts and Markdown records (`TECHNICAL.md`) as our zero-infrastructure persistent memory.
-- **Spec Kit Lean Trial Conclusions**: As confirmed in Dance Stamp #249 / PR #250, structured spec-driven development (`spec.md` -> `plan.md` -> `tasks.md`) has high documentation overhead for small patches without measurable speed or token savings. We reserve formal spec-driven workflows for major multi-component features or cross-team interfaces, keeping native lightweight workflows for everyday defect resolution.
+- **Verification-First and Thin Adapters over Heavy Runtimes**: We rejected incorporating heavy autonomous multi-agent orchestration frameworks (such as BMad or Superpowers' default runtime) into the shared core. These introduce unwanted assumptions (e.g., hardcoded `npm install` or destructive `rm -rf` operations) that conflict with adopting projects' local safety policies and package-manager baselines. Instead, we keep the core `skills/awm-*` methods purely text-based and zero-dependency, adhering to the Agent Skills specification.
+- **Pragmatic Borrowing from pstack**: Rather than taking on pstack as an all-or-nothing external plugin dependency, we borrow its core engineering concepts—specifically deep root-cause inspection before editing, minimal blast radius, and verifying against running behavior ("Prove It Works"). This informs `awm-debugging` and `awm-review-evidence`.
+- **Borrowing Role Review from gstack and Graph Navigation from gbrain**: Garry Tan's `gstack` models role-based engineering reviews, while `gbrain` models persistent cross-session memory and call-graph traversal (`code-callers`). We reference these conceptual checks without requiring external database daemons (Postgres/PGLite) or a suite of custom slash commands; repositories keep versioned Git receipts and Markdown records (`TECHNICAL.md`) locally.
+- **Spec Kit Lean Trial Limits (Larger Tasks Remain Untested)**: As recorded in Dance Stamp #249 / PR #250, structured spec-driven development (`spec.md` -> `plan.md` -> `tasks.md`) had high documentation overhead for a small patch without demonstrated speed or token savings, so similar small fixes stay on native lightweight workflows. Larger multi-component or cross-team workflows remain **untested** and are treated only as candidates for a separately authorized evaluation rather than established suitability.
+
+## Offline synthetic agentic benchmark
+
+`benchmarks/synthetic-harness/` adds a standalone, pure-stdlib Python benchmark comparing simulated naive single-pass heuristics (`baseline.py`) against faithful pure-Python replicas of 3-Piece Harness invariants (`harness.py`) across 23 targeted landmines (`9` Delivery Gate, `7` Context Compaction & Handoff, `7` Session Resume & Replay) and 13 paired benign controls (`5` Delivery Gate, `4` Context Compaction & Handoff, `4` Session Resume & Replay).
+
+### Design decisions
+
+- **Pure stdlib & isolated fixtures**: Matches the existing `ubuntu-24.04` Python CI runtime with zero new dependencies, zero network access, zero secrets, and fictitious identities/paths only. Nothing under `skills/awm-*` references the benchmark, preserving independent skill copyability.
+- **Standalone Python replicas instead of cross-repo imports**: Importing live ReviewLatch (TypeScript), Compaction Guard, or Session Radar checkouts would break offline portability and leak local paths. `harness.py` encodes the deterministic invariants directly from those three designs; `tests/test_synthetic_benchmark.py` includes negative mutations against benign controls so verifiers cannot pass by hardcoding scenario IDs.
+- **Paired benign controls alongside landmines**: Without clean controls (`DG-C1..C5`, `CH-C1..C4`, `SR-C1..C4`), fail-closed rules could score 100% by rejecting everything. Controls capture real historical false-positive risks (`.gemini/` paths, benign `"quota"` and quoted `"daily quota exceeded"` prose, valid paired CRLF, reactivated parent sessions).
+- **Non-contradictory baseline**: In `SR-01` vs `SR-C1`, the baseline checks `if outgoing: return "block"` (catching the superseded parent while falsely blocking the reactivated parent), avoiding strawman inversions. In `CH-01`, it models blind `text[:budget]` slicing that drops Section 5 while confirming only the opening header.
+- **Determinism check excludes hardware latency**: `run_benchmark.py --check` compares `deterministic_projection()` (verdicts, reason codes, confusion matrix, F1) against committed `results.json` so CI stays stable across CPU speeds.
+- **Safe ASCII escaping in Markdown reports**: Invisible Unicode control chars (`U+200B`, `U+202E`) and Cyrillic homoglyphs live only as JSON `\uXXXX` escapes inside `fixtures/delivery_gate.json`, keeping `REPORT.md` free of raw bidi characters.
+
+### Validation limits
+
+The benchmark verifies modeled deterministic invariants on synthetic JSON snapshots — it does not run live LLMs, measure token consumption, invoke GitHub APIs, perform real merges, exercise OS `flock` races, or certify coverage beyond the 23 modeled landmines and 13 controls. Latency figures reflect local warmed Python execution only.
