@@ -14,8 +14,8 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
 def is_allowed_asset_png(relative, path):
-    # 僅放行根目錄 assets/ 下的有效 PNG 簽章，保留 skills/ 純文字限制並擋下偽裝二進位檔。
-    if len(relative.parts) < 2 or relative.parts[0] != "assets" or path.suffix.lower() != ".png":
+    # 僅放行根目錄 assets/ 直接層級且副檔名為小寫 .png 的 PNG 簽章檔，避免子目錄或大小寫差異突破 assets/*.png 邊界。
+    if len(relative.parts) != 2 or relative.parts[0] != "assets" or path.suffix != ".png":
         return False
     with path.open("rb") as stream:
         return stream.read(len(PNG_SIGNATURE)) == PNG_SIGNATURE

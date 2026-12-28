@@ -165,7 +165,7 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(check.public_problems(Path("guide.md"), "/Users/example/project"), [])
 
     def test_asset_png_allowlist(self):
-        # 僅根目錄 assets/ 下的有效 PNG 可通過，其餘位置或偽裝副檔名的二進位檔仍應拒絕。
+        # 僅根目錄 assets/ 直接層級的小寫 .png 有效檔案可通過，子目錄、大寫副檔名與偽裝二進位檔皆應拒絕。
         png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "repo"
@@ -175,10 +175,15 @@ class BundleTests(unittest.TestCase):
             self.assertEqual(check.validate_repository(root), [])
 
             (root / "assets/fake.png").write_bytes(b"\xff\xfe\x00\x01")
+            (root / "assets/UPPER.PNG").write_bytes(png_bytes)
+            (root / "assets/sub").mkdir()
+            (root / "assets/sub/nested.png").write_bytes(png_bytes)
             (skill / "image.png").write_bytes(png_bytes)
             (root / "image.png").write_bytes(png_bytes)
             self.assertCountEqual(check.validate_repository(root), [
                 "assets/fake.png: unexpected-binary",
+                "assets/UPPER.PNG: unexpected-binary",
+                "assets/sub/nested.png: unexpected-binary",
                 "skills/sample/image.png: unexpected-binary",
                 "image.png: unexpected-binary",
             ])
