@@ -1,5 +1,7 @@
 """檔案用途：驗證單獨取用與真實缺檔／越界失敗。所在層：套件測試。主要關聯：scripts/check.py。"""
+import hashlib
 import importlib.util
+import json
 import shutil
 import tempfile
 import unittest
@@ -87,6 +89,71 @@ class BundleTests(unittest.TestCase):
             entry = skill / "SKILL.md"
             entry.write_text(entry.read_text().replace('name: "awm-onboarding"', 'name: "different-name"'))
             self.assertTrue(any("invalid-frontmatter" in error for error in check.validate_skill(skill)))
+
+    def make_bundle(self, root, name="sample"):
+        skill = root / "skills" / name
+        (skill / "references").mkdir(parents=True)
+        (skill / "references/guide.md").write_text("Guide")
+        (skill / "NOTICE.md").write_text("Notice")
+        (skill / "SKILL.md").write_text(
+            f'---\nname: "{name}"\ndescription: "Example"\nlicense: "MIT"\n---\n'
+        )
+        license_bytes = b"Synthetic license\n"
+        (root / "LICENSE").write_bytes(license_bytes)
+        (skill / "LICENSE").write_bytes(license_bytes)
+        (root / "provenance.json").write_text(json.dumps({
+            "skills": [name],
+            "sourceLicenseSha256": hashlib.sha256(license_bytes).hexdigest(),
+        }))
+        return skill
+
+    def test_frontmatter_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            skill = self.make_bundle(Path(directory))
+            entry = skill / "SKILL.md"
+            valid = entry.read_text()
+            for field in ('name: "sample"', 'description: "Example"', 'license: "MIT"'):
+                for change, replacement in [("missing", ""), ("duplicate", f"{field}\n{field}\n")]:
+                    with self.subTest(field=field, change=change):
+                        entry.write_text(valid.replace(field + "\n", replacement))
+                        self.assertEqual(check.validate_skill(skill), ["sample: invalid-frontmatter"])
+            for original, replacement, expected in [
+                ("Example", "x" * 1024, []),
+                ("Example", "x" * 1025, ["sample: invalid-frontmatter"]),
+                ("MIT", "Apache-2.0", ["sample: invalid-frontmatter"]),
+            ]:
+                with self.subTest(original=original, length=len(replacement)):
+                    entry.write_text(valid.replace(original, replacement))
+                    self.assertEqual(check.validate_skill(skill), expected)
+
+    def test_name_rules_with_matching_directory(self):
+        for name in ["a" * 64, "a" * 65, "Upper", "two_words", "two--hyphens"]:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as directory:
+                skill = self.make_bundle(Path(directory), name)
+                expected = [] if name == "a" * 64 else [f"{name}: invalid-frontmatter"]
+                self.assertEqual(check.validate_skill(skill), expected)
+
+    def test_skill_license_must_match_root_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            skill = self.make_bundle(root)
+            self.assertEqual(check.validate_repository(root), [])
+            (skill / "LICENSE").write_bytes(b"Synthetic license\r\n")
+            self.assertEqual(check.validate_repository(root), ["sample: license-mismatch"])
+
+    def test_root_document_links(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "repo"
+            self.make_bundle(root)
+            (root.parent / "outside.md").write_text("Outside")
+            for target, expected in [
+                ("skills/sample/SKILL.md", []),
+                ("missing.md", ["README.md: missing-reference"]),
+                ("../outside.md", ["README.md: escaped-reference"]),
+            ]:
+                with self.subTest(target=target):
+                    (root / "README.md").write_text(f"[Guide]({target})")
+                    self.assertEqual(check.validate_repository(root), expected)
 
     def test_sensitive_patterns_are_not_reprinted(self):
         # 合成憑證只在記憶體拼接；錯誤訊息只回傳類別，不能再次散播命中內容。
