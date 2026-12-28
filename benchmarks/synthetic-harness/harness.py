@@ -36,7 +36,7 @@ FAILURE_PREFIX_PATTERNS = (
     re.compile(r"^[ \t]+"),
     re.compile(r"^#{1,6}[ \t]+"),
     re.compile(r"^(?:>[ \t]*|[-*+][ \t]+)"),
-    re.compile(r"^</?[A-Za-z][A-Za-z0-9-]*(?:\s+[^>]*)?>"),
+    re.compile(r"^</?[A-Za-z][A-Za-z0-9-]*(?:\s[^>]*)?>"),
     re.compile(r"^(?:error|warning|notice|note|sorry)\b[,:]*", re.I),
     re.compile(r"^[*_~!:;,.\"'\u2600-\u27bf\ufe00-\ufe0f\U0001f300-\U0001faff]+"),
 )
@@ -69,8 +69,13 @@ def _parse_iso_instant(value: str | None) -> float | None:
         return None
 
 
+def _reject_nonfinite(token: str) -> object:
+    """拒絕非標準 JSON 之 NaN／Infinity 常數。"""
+    raise ValueError(f"non_finite_constant:{token}")
+
+
 def _strict_json_loads(raw: str) -> object:
-    """拒絕重複鍵與 __proto__ 欄位，避免後蓋前繞過樂觀鎖或審查狀態。"""
+    """拒絕重複鍵、__proto__ 欄位與非有限數值常數，避免繞過樂觀鎖或審查狀態。"""
     def unique_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
         obj: dict[str, object] = {}
         for key, val in pairs:
@@ -79,7 +84,7 @@ def _strict_json_loads(raw: str) -> object:
             obj[key] = val
         return obj
 
-    return json.loads(raw, object_pairs_hook=unique_pairs)
+    return json.loads(raw, object_pairs_hook=unique_pairs, parse_constant=_reject_nonfinite)
 
 
 def _strip_invisible(text: str) -> str:
@@ -127,7 +132,7 @@ HTML_BLOCK_TYPE6_OPEN_RE = re.compile(
     re.I,
 )
 HTML_BLOCK_TYPE7_OPEN_RE = re.compile(
-    r"^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+[^>]*)?/?>|</[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*$"
+    r"^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s[^>]*)?/?>|</[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*$"
 )
 
 

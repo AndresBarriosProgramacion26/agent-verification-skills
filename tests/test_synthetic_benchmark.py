@@ -177,6 +177,29 @@ class SyntheticBenchmarkTests(unittest.TestCase):
         running_target["payload"]["conversations"][0]["run_state"] = "RUN_STATE_RUNNING"
         self.assertEqual(harness.evaluate_harness(suite, running_target), ("block", "duplicate_active_lineage"))
 
+        # 非有限常數（NaN / Infinity）也必須遭嚴格 JSON 解析器拒絕。
+        nan_journal = {
+            "kind": "landmine",
+            "payload": {
+                "op": "journal",
+                "expected_source_cid": "cid-src-02",
+                "raw_json": '{"source_cid":"cid-src-02","expected_revision":NaN}',
+                "raw_anchor_meta": '{"digest":"ok"}',
+            },
+        }
+        self.assertEqual(harness.evaluate_harness("compaction_handoff", nan_journal), ("block", "corrupted_json_or_duplicate_key"))
+
+        inf_meta = {
+            "kind": "landmine",
+            "payload": {
+                "op": "journal",
+                "expected_source_cid": "cid-src-02",
+                "raw_json": '{"source_cid":"cid-src-02","expected_revision":1}',
+                "raw_anchor_meta": '{"digest":Infinity}',
+            },
+        }
+        self.assertEqual(harness.evaluate_harness("compaction_handoff", inf_meta), ("block", "corrupted_json_or_duplicate_key"))
+
         # 額外確認基線對正常 CRLF 不會誤殺，但對 DG-C2 / DG-C3 / DG-C5 / SR-C1 確實發生預期誤報。
         self.assertEqual(baseline.evaluate_baseline("compaction_handoff", ch_crlf)[0], "allow")
         self.assertEqual(baseline.evaluate_baseline("delivery_gate", self.by_id["DG-C2"][1])[0], "block")
