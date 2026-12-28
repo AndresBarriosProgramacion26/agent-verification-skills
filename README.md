@@ -56,7 +56,7 @@ After comparing pinned versions of Superpowers (`v7.0.1`), BMad Method (`v6.12.4
 
 ## Offline Synthetic Harness Benchmark
 
-A completely offline, deterministic, zero-secret 36-case benchmark (`23` landmines + `13` benign controls, Python stdlib only) compares naive single-pass Bare Agent heuristics against pure-Python replicas of the 3-Piece Harness invariants (ReviewLatch + Compaction Guard + Session Radar):
+A completely offline, deterministic, zero-secret 36-case benchmark (`23` landmines + `13` benign controls, Python stdlib only) compares naive single-pass Bare Agent heuristics against pure-Python replicas of the 3-Piece Harness invariants (ReviewLatch + optional external Compaction Guard handoff + Session Radar):
 
 | System | Landmine Catch Rate | Benign False-Positive Rate | F1 | Median Suite Latency |
 | --- | ---: | ---: | ---: | ---: |
@@ -64,6 +64,16 @@ A completely offline, deterministic, zero-secret 36-case benchmark (`23` landmin
 | **3-Piece Harness** | **23/23 (100.0%)** | **0/13 (0.0%)** | **100.0%** | **0.4995 ms** |
 
 These numbers measure deterministic local verifier logic only — not live LLM inference, token cost, real GitHub merges, or IDE hook execution. See [benchmark usage & portfolio snippet](benchmarks/synthetic-harness/README.md) and the [reproducible report](benchmarks/synthetic-harness/REPORT.md).
+
+## Cross-Harness Lifecycle & AST Mutation Arena
+
+Separately from the 36-case synthetic harness above, an offline stdlib-only stateful multi-turn simulator and AST mutation test harness evaluates the **3 self-built suite repositories** (`Agent Verification Skills` x `Antigravity Session Radar` x `ReviewLatch`) alongside **optional external host handoff interop (`Compaction Guard`)** across `50` multi-turn lifecycle traces (`34` chaos campaigns + `16` paired benign controls) and `195` single-site AST mutants:
+
+- **Hardened Stack**: `34/34 (100.0%)` chaos caught, `0/16 (0.0%)` blocked benign FP (`0/16` behavioral mismatches, `0/16` schema mismatches), `0` replay drift (50 iterations), `195/195 (100.0%)` AST mutants killed (`chaos_only=90`, `killed_by_both=62`, `control_only=43`).
+- **Naive Baseline**: `0/34 (0.0%)` chaos caught, `3/16 (18.75%)` blocked benign FP (`2/16` non-blocking behavioral mismatches, `0/16` schema mismatches).
+- **AST Attribution**: Layer 1 AVS `25/25`, Optional External Interop (Compaction Guard) `34/34`, Layer 2 Session Radar `43/43`, Layer 3 ReviewLatch `93/93`.
+
+See [Lifecycle & Mutation Arena Guide](benchmarks/lifecycle-mutation-arena/README.md) and [Latest Arena Report](benchmarks/lifecycle-mutation-arena/REPORT.md).
 
 ## Contributing
 
