@@ -52,6 +52,17 @@ After comparing pinned versions of Superpowers (`v7.0.1`), BMad Method (`v6.12.4
 | 2. Session Continuity | [`sunpochin/antigravity-session-radar`](https://github.com/sunpochin/antigravity-session-radar) | Sub-second session discovery, safety-gated parallel resume, and `O(1)` auto-archiving |
 | 3. Delivery Enforcement | [`sunpochin/reviewlatch`](https://github.com/sunpochin/reviewlatch) | Fail-closed GitHub PR gate, read-only `audit-history`, merge-head lock, and cross-vendor review loop SSOT |
 
+## Offline Synthetic Harness Benchmark
+
+A completely offline, deterministic, zero-secret 36-case benchmark (`23` landmines + `13` benign controls, Python stdlib only) compares naive single-pass Bare Agent heuristics against pure-Python replicas of the 3-Piece Harness invariants (ReviewLatch + Compaction Guard + Session Radar):
+
+| System | Landmine Catch Rate | Benign False-Positive Rate | F1 | Median Suite Latency |
+| --- | ---: | ---: | ---: | ---: |
+| Bare Agent (naive heuristics) | 2/23 (8.7%) | 4/13 (30.8%) | 13.8% | 0.0356 ms |
+| **3-Piece Harness** | **23/23 (100.0%)** | **0/13 (0.0%)** | **100.0%** | **0.4995 ms** |
+
+These numbers measure deterministic local verifier logic only — not live LLM inference, token cost, real GitHub merges, or IDE hook execution. See [benchmark usage & portfolio snippet](benchmarks/synthetic-harness/README.md) and the [reproducible report](benchmarks/synthetic-harness/REPORT.md).
+
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, and check open [`good first issue`](https://github.com/sunpochin/agent-verification-skills/labels/good%20first%20issue) tasks for well-scoped starter improvements.

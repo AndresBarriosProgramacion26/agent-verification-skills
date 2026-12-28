@@ -52,6 +52,17 @@ python3 -m unittest discover -s tests -v
 | 2. 對話連續性 | [`sunpochin/antigravity-session-radar`](https://github.com/sunpochin/antigravity-session-radar) | 亞秒級對話探索、安全閘門平行續跑與 `O(1)` 自動封存 |
 | 3. 交付門禁 | [`sunpochin/reviewlatch`](https://github.com/sunpochin/reviewlatch) | Fail-closed GitHub PR 門禁、唯讀 `audit-history`、merge-head 鎖定與跨模型審查單一真相來源 |
 
+## 離線合成基準測試（Offline Synthetic Harness Benchmark）
+
+以完全離線、零金鑰、純 Python 標準函式庫建立 36 題確定性基準測試（`23` 個地雷＋`13` 個良性對照組），比較單次啟發式 Bare Agent 與 3-Piece Harness 不變量（ReviewLatch + Compaction Guard + Session Radar）：
+
+| 系統 | 地雷攔截率 | 良性誤殺率 | F1 | 中位數整組延遲 |
+| --- | ---: | ---: | ---: | ---: |
+| Bare Agent（啟發式基線） | 2/23 (8.7%) | 4/13 (30.8%) | 13.8% | 0.0356 ms |
+| **3-Piece Harness** | **23/23 (100.0%)** | **0/13 (0.0%)** | **100.0%** | **0.4995 ms** |
+
+以上數據僅量測純本地決定論驗證邏輯，不含真實 LLM 推論、token 成本、GitHub 實際合併或 IDE hook 執行。詳見[基準測試說明與履歷摘要](benchmarks/synthetic-harness/README.md)與[可重現報告](benchmarks/synthetic-harness/REPORT.md)。
+
 ## 參與貢獻與授權
 
 歡迎閱讀 [貢獻指南（CONTRIBUTING.md）](CONTRIBUTING.md) 並從 `good first issue` 入手。授權為 [MIT](LICENSE)，來源紀錄見 [NOTICE.md](NOTICE.md) 與 [provenance.json](provenance.json)。
