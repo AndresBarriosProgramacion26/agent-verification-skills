@@ -164,6 +164,25 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(check.public_problems(Path(".env.local"), ""), ["protected-file"])
         self.assertEqual(check.public_problems(Path("guide.md"), "/Users/example/project"), [])
 
+    def test_asset_png_allowlist(self):
+        # 僅根目錄 assets/ 下的有效 PNG 可通過，其餘位置或偽裝副檔名的二進位檔仍應拒絕。
+        png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "repo"
+            skill = self.make_bundle(root)
+            (root / "assets").mkdir()
+            (root / "assets/social-preview.png").write_bytes(png_bytes)
+            self.assertEqual(check.validate_repository(root), [])
+
+            (root / "assets/fake.png").write_bytes(b"\xff\xfe\x00\x01")
+            (skill / "image.png").write_bytes(png_bytes)
+            (root / "image.png").write_bytes(png_bytes)
+            self.assertCountEqual(check.validate_repository(root), [
+                "assets/fake.png: unexpected-binary",
+                "skills/sample/image.png: unexpected-binary",
+                "image.png: unexpected-binary",
+            ])
+
 
 class CheckCliTests(unittest.TestCase):
     def setUp(self):

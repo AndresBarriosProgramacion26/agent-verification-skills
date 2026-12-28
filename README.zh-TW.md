@@ -6,6 +6,8 @@
 
 [English](README.md) · [採用說明](docs/ADOPTION.md) · [技術架構](TECHNICAL.md) · [驗證與限制](docs/VALIDATION.md) · [貢獻指南](CONTRIBUTING.md)
 
+![Agent Verification Skills 五套獨立驗證手冊與三層 Agent 可靠性套件架構圖](assets/hero-skills-flow.svg)
+
 把接手專案、找 bug、審查和檢查介面的方法，裝成可以各自取用的小工具箱。選一個需要的 skill，連同整個資料夾放進你的工具支援的位置；它先看你的專案規則，再協助完成工作。
 
 每個方法都交代「什麼時候用、要看什麼證據、哪裡不能直接下結論」。你的分支、測試命令、語言、產品與發布規則仍由自己的專案決定。

@@ -1,0 +1,154 @@
+<!-- 檔案用途：首頁五套獨立驗證手冊生命週期與三層 Agent 可靠性架構圖；所在層：視覺資產；主要關聯：README.md、README.zh-TW.md。 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">Agent Verification Skills Playbooks and 3-Layer Suite</title>
+  <desc id="hero-desc">Five standalone, independently copyable evidence-led playbooks across the engineering lifecycle, core portability invariants, and the 3-layer agent reliability suite.</desc>
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="accent-bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#60a5fa"/>
+    </linearGradient>
+    <linearGradient id="highlight-card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#132a3e"/>
+      <stop offset="100%" stop-color="#0d1f30"/>
+    </linearGradient>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#2dd4bf"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,1 L9,5 L0,9 z" fill="#60a5fa"/>
+    </marker>
+  </defs>
+
+  <style>
+    .eyebrow { font: 700 12px ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; letter-spacing: 0.08em; }
+    .phase { font: 700 10px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.08em; }
+    .skill-id { font: 700 11px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #f8fafc; }
+    .card-title { font: 600 12px ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #e2e8f0; }
+    .card-sub { font: 400 10.5px ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #94a3b8; }
+    .inv-text { font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #cbd5e1; }
+    .layer-tag { font: 700 10px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: 0.08em; }
+    .layer-repo { font: 700 12.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #f8fafc; }
+    .layer-sub { font: 400 11px ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #94a3b8; }
+    .meta { font: 600 10.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; fill: #64748b; }
+  </style>
+
+  <!-- Outer container -->
+  <rect x="1" y="1" width="958" height="398" rx="16" fill="url(#bg-grad)" stroke="#334155" stroke-width="1.5"/>
+  <rect x="32" y="1" width="160" height="3" rx="1.5" fill="url(#accent-bar)"/>
+
+  <!-- Section 1 header -->
+  <text x="32" y="34" class="eyebrow" fill="#5eead4">FIVE STANDALONE EVIDENCE-LED PLAYBOOKS</text>
+  <text x="928" y="34" text-anchor="end" class="meta">SKILL.md · references/ · LICENSE · NOTICE.md</text>
+
+  <!-- Dashed lifecycle frame emphasizing independent copyability -->
+  <rect x="24" y="48" width="912" height="148" rx="12" fill="#0b1220" fill-opacity="0.55" stroke="#334155" stroke-dasharray="5 4" stroke-width="1"/>
+
+  <!-- Card 1: awm-skill-safety -->
+  <g transform="translate(36, 62)">
+    <rect width="168" height="118" rx="10" fill="#1e293b" stroke="#fb7185" stroke-opacity="0.55" stroke-width="1.3"/>
+    <rect x="12" y="12" width="76" height="18" rx="9" fill="#4c0519" fill-opacity="0.85"/>
+    <text x="50" y="24" text-anchor="middle" class="phase" fill="#fda4af">01 · ADOPT</text>
+    <text x="12" y="52" class="skill-id">awm-skill-safety</text>
+    <text x="12" y="73" class="card-title">Audit external skills</text>
+    <text x="12" y="90" class="card-sub">Trace scripts, files, net</text>
+    <text x="12" y="105" class="card-sub">&amp; side effects first</text>
+  </g>
+
+  <!-- Card 2: awm-onboarding -->
+  <g transform="translate(216, 62)">
+    <rect width="168" height="118" rx="10" fill="#1e293b" stroke="#2dd4bf" stroke-opacity="0.55" stroke-width="1.3"/>
+    <rect x="12" y="12" width="82" height="18" rx="9" fill="#134e4a" fill-opacity="0.85"/>
+    <text x="53" y="24" text-anchor="middle" class="phase" fill="#5eead4">02 · ORIENT</text>
+    <text x="12" y="52" class="skill-id">awm-onboarding</text>
+    <text x="12" y="73" class="card-title">Map an unseen repo</text>
+    <text x="12" y="90" class="card-sub">Locate local rules, code</text>
+    <text x="12" y="105" class="card-sub">entrypoints &amp; checks</text>
+  </g>
+
+  <!-- Card 3: awm-debugging -->
+  <g transform="translate(396, 62)">
+    <rect width="168" height="118" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1.3"/>
+    <rect x="12" y="12" width="76" height="18" rx="9" fill="#451a03" fill-opacity="0.9"/>
+    <text x="50" y="24" text-anchor="middle" class="phase" fill="#fde68a">03 · DEBUG</text>
+    <text x="12" y="52" class="skill-id">awm-debugging</text>
+    <text x="12" y="73" class="card-title">Isolate root causes</text>
+    <text x="12" y="90" class="card-sub">Reproduce before edits;</text>
+    <text x="12" y="105" class="card-sub">never weaken tests</text>
+  </g>
+
+  <!-- Card 4: awm-frontend-review -->
+  <g transform="translate(576, 62)">
+    <rect width="168" height="118" rx="10" fill="#1e293b" stroke="#a78bfa" stroke-opacity="0.55" stroke-width="1.3"/>
+    <rect x="12" y="12" width="90" height="18" rx="9" fill="#2e1065" fill-opacity="0.85"/>
+    <text x="57" y="24" text-anchor="middle" class="phase" fill="#ddd6fe">04 · VERIFY</text>
+    <text x="12" y="52" class="skill-id">awm-frontend-review</text>
+    <text x="12" y="73" class="card-title">Walk real UI journeys</text>
+    <text x="12" y="90" class="card-sub">Loading, error, cancel,</text>
+    <text x="12" y="105" class="card-sub">focus &amp; retry states</text>
+  </g>
+
+  <!-- Card 5: awm-review-evidence -->
+  <g transform="translate(756, 62)">
+    <rect width="168" height="118" rx="10" fill="#1e293b" stroke="#60a5fa" stroke-opacity="0.6" stroke-width="1.3"/>
+    <rect x="12" y="12" width="82" height="18" rx="9" fill="#172554" fill-opacity="0.9"/>
+    <text x="53" y="24" text-anchor="middle" class="phase" fill="#93c5fd">05 · REVIEW</text>
+    <text x="12" y="52" class="skill-id">awm-review-evidence</text>
+    <text x="12" y="73" class="card-title">Bind proof to revision</text>
+    <text x="12" y="90" class="card-sub">Checks tied to exact SHA;</text>
+    <text x="12" y="105" class="card-sub">evidence ≠ approval</text>
+  </g>
+
+  <!-- Subtle lifecycle separator dots between standalone cards (no cross-skill coupling) -->
+  <circle cx="210" cy="121" r="2.5" fill="#475569"/>
+  <circle cx="390" cy="121" r="2.5" fill="#475569"/>
+  <circle cx="570" cy="121" r="2.5" fill="#475569"/>
+  <circle cx="750" cy="121" r="2.5" fill="#475569"/>
+
+  <!-- Section 2: Key invariants strip -->
+  <g transform="translate(32, 212)">
+    <rect width="896" height="40" rx="10" fill="#132a3e" fill-opacity="0.65" stroke="#2dd4bf" stroke-opacity="0.4" stroke-width="1.2"/>
+    <circle cx="26" cy="20" r="4" fill="#2dd4bf"/>
+    <text x="40" y="24" class="inv-text" fill="#e2e8f0">Zero runtime deps  ·  Copy-paste portable  ·  Local repo rules stay sovereign</text>
+    <text x="876" y="24" text-anchor="end" class="meta" fill="#93c5fd">Pick any folder standalone</text>
+  </g>
+
+  <!-- Section 3 header -->
+  <text x="32" y="280" class="eyebrow" fill="#93c5fd">3-LAYER AGENT RELIABILITY SUITE</text>
+  <text x="928" y="280" text-anchor="end" class="meta">methodology → continuity → enforcement</text>
+
+  <!-- Layer 1: agent-verification-skills (this repo) -->
+  <g transform="translate(32, 294)">
+    <rect width="276" height="84" rx="12" fill="url(#highlight-card)" stroke="#2dd4bf" stroke-opacity="0.85" stroke-width="1.6"/>
+    <text x="16" y="24" class="layer-tag" fill="#5eead4">LAYER 1 · BEHAVIOR</text>
+    <rect x="182" y="10" width="78" height="18" rx="9" fill="#134e4a"/>
+    <text x="221" y="22" text-anchor="middle" class="phase" fill="#99f6e4">THIS REPO</text>
+    <text x="16" y="48" class="layer-repo">agent-verification-skills</text>
+    <text x="16" y="68" class="layer-sub">5 portable awm-* verification playbooks</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="312" y1="336" x2="336" y2="336" stroke="#2dd4bf" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+  <!-- Layer 2: antigravity-session-radar -->
+  <g transform="translate(342, 294)">
+    <rect width="276" height="84" rx="12" fill="#1e293b" stroke="#60a5fa" stroke-opacity="0.6" stroke-width="1.3"/>
+    <text x="16" y="24" class="layer-tag" fill="#93c5fd">LAYER 2 · CONTINUITY</text>
+    <text x="16" y="48" class="layer-repo">antigravity-session-radar</text>
+    <text x="16" y="68" class="layer-sub">Discovery, safe resume &amp; O(1) archive</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="622" y1="336" x2="646" y2="336" stroke="#60a5fa" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <!-- Layer 3: reviewlatch -->
+  <g transform="translate(652, 294)">
+    <rect width="276" height="84" rx="12" fill="#064e3b" fill-opacity="0.3" stroke="#34d399" stroke-opacity="0.65" stroke-width="1.3"/>
+    <text x="16" y="24" class="layer-tag" fill="#6ee7b7">LAYER 3 · ENFORCEMENT</text>
+    <text x="16" y="48" class="layer-repo">reviewlatch</text>
+    <text x="16" y="68" class="layer-sub">Fail-closed PR gate &amp; audit-history</text>
+  </g>
+</svg>
