@@ -12,6 +12,15 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 IGNORED = {".git", "__pycache__", ".venv", "node_modules", "dist"}
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def is_allowed_asset_png(relative, path):
+    # 僅放行根目錄 assets/ 直接層級且副檔名為小寫 .png 的 PNG 簽章檔，避免子目錄或大小寫差異突破 assets/*.png 邊界。
+    if len(relative.parts) != 2 or relative.parts[0] != "assets" or path.suffix != ".png":
+        return False
+    with path.open("rb") as stream:
+        return stream.read(len(PNG_SIGNATURE)) == PNG_SIGNATURE
 
 # 惡意 Skill 常見的敏感檔名與副檔名；比對時一律轉小寫以防大小寫繞過。
 PROTECTED_FILENAMES = {
@@ -443,17 +452,18 @@ def _scan_html_tags_range(text, start, end, *, parse_comments):
     while search_pos < end:
         if parse_comments and next_comment != -1 and next_comment < search_pos:
             next_comment = text.find("<!--", search_pos, end)
-        tag_match = HTML_TAG_START_RE.search(text, search_pos, end)
-        # 若註解起點早於標籤起點，代表目前不在標籤屬性內，須切出註解區間獨立掃描。
-        if parse_comments and next_comment != -1 and (not tag_match or next_comment < tag_match.start()):
-            comment_end = text.find("-->", next_comment + 4, end)
-            inner_end = end if comment_end == -1 else comment_end
-            yield from _scan_html_tags_range(text, next_comment + 4, inner_end, parse_comments=False)
-            if comment_end == -1:
-                break
-            search_pos = comment_end + 3
-            continue
+        # 將標籤搜尋上界限縮在 next_comment；lookahead 只接受空白、/ 或 >，不會跨過 <!-- 邊界，避免每個註解重掃到 end 退化為 O(n^2)。
+        tag_end = next_comment if parse_comments and next_comment != -1 else end
+        tag_match = HTML_TAG_START_RE.search(text, search_pos, tag_end)
         if not tag_match:
+            if parse_comments and next_comment != -1:
+                comment_end = text.find("-->", next_comment + 4, end)
+                inner_end = end if comment_end == -1 else comment_end
+                yield from _scan_html_tags_range(text, next_comment + 4, inner_end, parse_comments=False)
+                if comment_end == -1:
+                    break
+                search_pos = comment_end + 3
+                continue
             break
         tag = tag_match.group(1).lower()
         attrs_start = tag_match.end()
@@ -700,6 +710,8 @@ def validate_repository(root):
         # 先拒絕敏感檔名，不為了掃描而讀取這些檔案的內容。
         problems = public_problems(relative, "")
         if not problems:
+            if is_allowed_asset_png(relative, path):
+                continue
             try:
                 content = path.read_text()
             except UnicodeDecodeError:

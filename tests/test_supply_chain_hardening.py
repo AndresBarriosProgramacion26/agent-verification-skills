@@ -345,16 +345,20 @@ class Round1LinkAndHtmlSmugglingTests(unittest.TestCase):
                 if label in {"unclosed-a", "unclosed-a-colon", "unclosed-bang-bracket"}:
                     self.assertEqual(links, [])
 
-        # 針對 failed title scan 退化為 O(n^2) 的回歸測試，嚴格要求 n=8000 低於 50 ms。
+        # 針對 failed title scan 與多段 HTML 註解重掃退化為 O(n^2) 的回歸測試，嚴格要求低於 50 ms。
         for label, payload in [
             ("failed-paren-title", "[a](x (" * 8000 + ")"),
             ("failed-dquote-title", '[a](x "' * 8000 + '"'),
             ("failed-squote-title", "[a](x '" * 8000 + "'"),
+            ("many-plain-comments", "<!-- x -->" * 10000),
+            ("comment-quote-then-comments", '<!-- <a x=" -->' + "<!-- y -->" * 5000),
+            ("unclosed-tag-quote-then-comments", '<a x="' + "<!-- y -->" * 5000),
         ]:
             with self.subTest(label=label):
                 start = time.perf_counter()
-                check._extract_markdown_links(payload)
+                _, unsafe_html = check._extract_markdown_links(payload)
                 elapsed = time.perf_counter() - start
+                self.assertFalse(unsafe_html)
                 self.assertLess(elapsed, 0.05, f"{label} took {elapsed * 1000:.2f}ms")
 
 
