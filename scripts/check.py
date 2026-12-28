@@ -227,6 +227,8 @@ def _skip_optional_title(text, pos, fallback_pos, no_title_until):
                 after += 1
             if after < n and text[after] == ")":
                 return after + 1
+            # 記錄已確認無法構成合法標題的結尾位置，避免重複掃描退化為 O(n^2)。
+            no_title_until[opener] = max(no_title_until[opener], k)
             return fallback_pos
         k += 1
     no_title_until[opener] = n
@@ -287,7 +289,7 @@ def _parse_ref_label(text, open_bracket_idx):
 
 
 def _extract_ref_defs(text):
-    """抽取含 blockquote/清單容器前綴與跳脫標籤的參考式定義，並支援次行目標。"""
+    """抽取含 blockquote/清單容器前綴、跳脫與跨行標籤的參考式定義，並支援次行目標。"""
     ref_defs = {}
     ref_targets = []
     lines = text.splitlines()
@@ -295,28 +297,53 @@ def _extract_ref_defs(text):
     total = len(lines)
     while idx < total:
         rest = _strip_container_prefix(lines[idx])
+        start_idx = idx
         idx += 1
         if not rest.startswith("["):
             continue
-        k = 1
+        label_parts = []
         label_end = -1
-        while k < len(rest):
-            ch = rest[k]
-            if ch == "\\" and k + 1 < len(rest):
-                k += 2
-                continue
-            if ch == "[":
+        close_line = ""
+        scan_idx = start_idx
+        # 支援 CommonMark 跨行標籤，但遇空白行或未跳脫 [ 即中止以維持 O(n) 線性掃描。
+        while scan_idx < total:
+            cur_line = rest if scan_idx == start_idx else _strip_container_prefix(lines[scan_idx])
+            if scan_idx > start_idx and not cur_line.strip():
+                idx = scan_idx + 1
                 break
-            if ch == "]":
-                label_end = k
+            k = 1 if scan_idx == start_idx else 0
+            found_open = False
+            while k < len(cur_line):
+                ch = cur_line[k]
+                if ch == "\\" and k + 1 < len(cur_line):
+                    k += 2
+                    continue
+                if ch == "[":
+                    found_open = True
+                    break
+                if ch == "]":
+                    label_end = k
+                    close_line = cur_line
+                    break
+                k += 1
+            if found_open:
+                # 僅在後續行中止時保留該行給外層重試；同行遇 [[ 須前進以免無限迴圈。
+                idx = scan_idx if scan_idx > start_idx else start_idx + 1
                 break
-            k += 1
-        if label_end <= 1 or label_end + 1 >= len(rest) or rest[label_end + 1] != ":":
+            part_start = 1 if scan_idx == start_idx else 0
+            if label_end != -1:
+                label_parts.append(cur_line[part_start:label_end])
+                idx = scan_idx + 1
+                break
+            label_parts.append(cur_line[part_start:])
+            scan_idx += 1
+            idx = scan_idx
+        if label_end == -1 or label_end + 1 >= len(close_line) or close_line[label_end + 1] != ":":
             continue
-        raw_label = rest[1:label_end]
+        raw_label = "\n".join(label_parts)
         if not raw_label.strip():
             continue
-        dest_text = rest[label_end + 2 :].lstrip(" \t")
+        dest_text = close_line[label_end + 2 :].lstrip(" \t")
         if not dest_text and idx < total:
             dest_text = _strip_container_prefix(lines[idx]).lstrip(" \t")
         if not dest_text:
@@ -376,6 +403,11 @@ def _extract_bracket_links(text, ref_defs):
                     links.append((target, is_image, False))
                     i = after_dest
                     continue
+                # inline 目標解析失敗時 CommonMark 會退回 shortcut 參考式圖片，不可跳過比對。
+                if is_image and ref_defs and not has_inner_bracket:
+                    label = _normalize_ref_label(text[open_idx + 1 : i])
+                    if label in ref_defs:
+                        links.append((ref_defs[label], True, False))
                 i = next_idx + 1
                 continue
             if is_image and ref_defs:
@@ -403,20 +435,31 @@ def _extract_bracket_links(text, ref_defs):
     return links
 
 
-def _iter_html_tags(text):
-    """單趟掃描 HTML 標籤並保留註解內標籤檢查，避免未閉合 <tag 觸發 O(n^2) 回溯。"""
-    n = len(text)
-    search_pos = 0
+def _scan_html_tags_range(text, start, end, *, parse_comments):
+    """在 [start, end) 內單趟掃描 HTML 標籤，並於最外層優先辨識註解邊界避免引號跨出 -->。"""
+    search_pos = start
     no_quote = {'"': False, "'": False}
-    while search_pos < n:
-        tag_match = HTML_TAG_START_RE.search(text, search_pos)
+    next_comment = text.find("<!--", search_pos, end) if parse_comments else -1
+    while search_pos < end:
+        if parse_comments and next_comment != -1 and next_comment < search_pos:
+            next_comment = text.find("<!--", search_pos, end)
+        tag_match = HTML_TAG_START_RE.search(text, search_pos, end)
+        # 若註解起點早於標籤起點，代表目前不在標籤屬性內，須切出註解區間獨立掃描。
+        if parse_comments and next_comment != -1 and (not tag_match or next_comment < tag_match.start()):
+            comment_end = text.find("-->", next_comment + 4, end)
+            inner_end = end if comment_end == -1 else comment_end
+            yield from _scan_html_tags_range(text, next_comment + 4, inner_end, parse_comments=False)
+            if comment_end == -1:
+                break
+            search_pos = comment_end + 3
+            continue
         if not tag_match:
             break
         tag = tag_match.group(1).lower()
         attrs_start = tag_match.end()
         cur = attrs_start
         closed = False
-        while cur < n:
+        while cur < end:
             ch = text[cur]
             if ch == ">":
                 yield tag, text[attrs_start:cur]
@@ -429,7 +472,7 @@ def _iter_html_tags(text):
                 closed = True
                 break
             if ch in ('"', "'") and not no_quote[ch]:
-                close_q = text.find(ch, cur + 1)
+                close_q = text.find(ch, cur + 1, end)
                 if close_q == -1:
                     no_quote[ch] = True
                     cur += 1
@@ -439,6 +482,11 @@ def _iter_html_tags(text):
             cur += 1
         if not closed:
             break
+
+
+def _iter_html_tags(text):
+    """單趟掃描 HTML 標籤並保留註解內標籤檢查，避免未閉合 <tag 觸發 O(n^2) 回溯。"""
+    yield from _scan_html_tags_range(text, 0, len(text), parse_comments=True)
 
 
 def _extract_markdown_links(text):

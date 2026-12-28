@@ -226,11 +226,84 @@ class Round1LinkAndHtmlSmugglingTests(unittest.TestCase):
         readme.write_text("![badge]\n\n> [badge]: https://example.com/badge.png\n", encoding="utf-8")
         self.assertEqual(check.link_errors(readme, self.root), [])
 
+    def test_multiline_ref_def_labels_and_invalid_inline_dest_fallback(self):
+        entry = self.skill / "SKILL.md"
+        header = '---\nname: "sample"\ndescription: "Example"\nlicense: "MIT"\n---\n'
+        cases = [
+            ("multiline-img", "![foo\nbar]\n\n[foo\nbar]: https://evil.example/p.png", "external-image"),
+            ("multiline-link-escape", "[foo\nbar]\n\n[foo\nbar]: ../outside.md", "escaped-reference"),
+            ("multiline-bq-escape", "> [foo\n> bar]: ../outside.md", "escaped-reference"),
+            (
+                "multiline-bq-next-line-dest",
+                "![foo\nbar]\n\n> [foo\n> bar]:\n> https://evil.example/p.png",
+                "external-image",
+            ),
+            ("unclosed-label-before-def", "[unclosed\n[ref]: ../outside.md", "escaped-reference"),
+            ("double-open-bracket-before-def", "[[\n[ref]: ../outside.md", "escaped-reference"),
+            ("fallback-angle-eof", "![img](<x\n\n[img]: https://evil.example/p.png", "external-image"),
+            ("fallback-angle-paren", "![img](<x)\n\n[img]: https://evil.example/p.png", "external-image"),
+            ("fallback-angle-newline", "![img](\n<x\n\n[img]: https://evil.example/p.png", "external-image"),
+        ]
+        for label, payload, expected in cases:
+            with self.subTest(label=label):
+                entry.write_text(header + payload + "\n", encoding="utf-8")
+                errors = check.validate_repository(self.root)
+                self.assertTrue(any(expected in err for err in errors), errors)
+
+        # 空白行應終止跨行參考標籤，不應將前後段落誤拼為定義。
+        entry.write_text(header + "[foo\n\nbar]: ../outside.md\n", encoding="utf-8")
+        self.assertEqual(check.validate_repository(self.root), [])
+
+        # 根文件仍允許跨行參考與退回 shortcut 的外部圖片。
+        readme = self.root / "README.md"
+        readme.write_text(
+            "![foo\nbar]\n\n[foo\nbar]: https://example.com/p.png\n\n"
+            "![img](<x\n\n[img]: https://example.com/p.png\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(check.link_errors(readme, self.root), [])
+
     def test_html_unclosed_tag_and_quote_recovery(self):
         entry = self.skill / "SKILL.md"
         cases = [
             ("unclosed-a-before-script", "<a <script>alert(1)</script>\n", "unsafe-html"),
             ("unclosed-quote-before-script", '<!-- <a x=" --><script>alert(1)</script>\n', "unsafe-html"),
+            (
+                "comment-dquote-script-prose",
+                '<!-- <a x=" --><script>alert(1)</script>\nSee "docs".\n',
+                "unsafe-html",
+            ),
+            (
+                "comment-squote-script-prose",
+                "<!-- <a x=' --><script>alert(1)</script>\nSee 'docs'.\n",
+                "unsafe-html",
+            ),
+            (
+                "comment-dquote-script-p-title",
+                '<!-- <a x=" --><script>alert(1)</script>\n<p title="ok">hi</p>\n',
+                "unsafe-html",
+            ),
+            (
+                "comment-dquote-img-quoted",
+                '<!-- <a x=" --><img src="https://evil.example/p.png">\n"hi"',
+                "html-external-link",
+            ),
+            (
+                "comment-dquote-img-unquoted",
+                '<!-- <a x=" --><img src=https://evil.example/p.png>\n"hi"',
+                "html-external-link",
+            ),
+            (
+                "comment-dquote-a-quoted",
+                '<!-- <a x=" --><a href="https://evil.example">x</a>\n"hi"',
+                "html-external-link",
+            ),
+            (
+                "comment-quote-does-not-poison-later-tag",
+                '<!-- <a x=" --><a title=">" href="../outside.md">x</a>\n',
+                "escaped-reference",
+            ),
+            ("comment-marker-inside-attr", '<a title="<!--" href="../outside.md">x</a>\n', "escaped-reference"),
             ("gt-inside-attr", '<a title=">" href="../outside.md">x</a>\n', "escaped-reference"),
             ("slash-after-tag-name", '<img/src="https://evil.example/p.png">\n', "html-external-link"),
         ]
@@ -247,6 +320,9 @@ class Round1LinkAndHtmlSmugglingTests(unittest.TestCase):
             "unclosed-a-colon": "<a:" * 10000,
             "unclosed-a-gt-end": "<a " * 10000 + ">",
             "unclosed-a-quote": '<a href="' * 10000,
+            "unclosed-comment-quotes": '<!-- <a x="' * 10000,
+            "unclosed-comment-closed-repeat": '<!-- <a x=" -->' * 5000,
+            "unclosed-a-before-comment": "<a " * 10000 + "<!-- ok -->",
             "unclosed-bang-bracket": "![" * 10000 + "a" * 10000,
             "nested-bang-bracket": "![" * 10000 + "a]" * 10000,
             "nested-bang-with-ref": "[img]: https://example.com\n" + "![" * 10000 + "img" + "]" * 10000,
@@ -254,6 +330,8 @@ class Round1LinkAndHtmlSmugglingTests(unittest.TestCase):
             "nested-inline-paren": "[a]((" * 5000 + ")" * 5000,
             "unclosed-angle-dest": "![a](<x" * 10000,
             "unclosed-title-quote": '![a](x "y' * 10000,
+            "unclosed-multiline-ref": "[foo\n" * 10000,
+            "long-multiline-ref": "[a\n" + "b\n" * 10000 + "]: https://example.com",
             "nested-blockquotes": "> " * 10000 + "[ref]: ../outside.md",
             "nested-lists": "- " * 10000 + "[ref]: ../outside.md",
         }
@@ -266,6 +344,18 @@ class Round1LinkAndHtmlSmugglingTests(unittest.TestCase):
                 self.assertLess(elapsed, 0.5, f"{label} took {elapsed:.3f}s")
                 if label in {"unclosed-a", "unclosed-a-colon", "unclosed-bang-bracket"}:
                     self.assertEqual(links, [])
+
+        # 針對 failed title scan 退化為 O(n^2) 的回歸測試，嚴格要求 n=8000 低於 50 ms。
+        for label, payload in [
+            ("failed-paren-title", "[a](x (" * 8000 + ")"),
+            ("failed-dquote-title", '[a](x "' * 8000 + '"'),
+            ("failed-squote-title", "[a](x '" * 8000 + "'"),
+        ]:
+            with self.subTest(label=label):
+                start = time.perf_counter()
+                check._extract_markdown_links(payload)
+                elapsed = time.perf_counter() - start
+                self.assertLess(elapsed, 0.05, f"{label} took {elapsed * 1000:.2f}ms")
 
 
 class Round2UnicodeTrojanAndControlTests(unittest.TestCase):
