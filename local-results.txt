@@ -1,0 +1,31 @@
+Bundle check passed: complete skills, local references, notices and public-content patterns. Agent behavior is not certified.
+test_asset_png_allowlist (test_bundle.BundleTests.test_asset_png_allowlist) ... ok
+test_collection (test_bundle.BundleTests.test_collection) ... ok
+test_escape_is_rejected_even_when_target_exists (test_bundle.BundleTests.test_escape_is_rejected_even_when_target_exists) ... ok
+test_frontmatter_fields (test_bundle.BundleTests.test_frontmatter_fields) ... ok
+test_individual_skills_survive_unrelated_project_layouts (test_bundle.BundleTests.test_individual_skills_survive_unrelated_project_layouts) ... ok
+test_invalid_metadata_is_rejected (test_bundle.BundleTests.test_invalid_metadata_is_rejected) ... ok
+test_linked_entry_is_rejected_before_any_content_read (test_bundle.BundleTests.test_linked_entry_is_rejected_before_any_content_read) ... ok
+test_missing_reference_fails (test_bundle.BundleTests.test_missing_reference_fails) ... ok
+test_name_rules_with_matching_directory (test_bundle.BundleTests.test_name_rules_with_matching_directory) ... ok
+test_product_dependency_is_rejected_in_instructions (test_bundle.BundleTests.test_product_dependency_is_rejected_in_instructions) ... ok
+test_root_document_links (test_bundle.BundleTests.test_root_document_links) ... ok
+test_sensitive_patterns_are_not_reprinted (test_bundle.BundleTests.test_sensitive_patterns_are_not_reprinted) ... ok
+test_skill_license_must_match_root_bytes (test_bundle.BundleTests.test_skill_license_must_match_root_bytes) ... ok
+test_skill_name_and_copied_directory (test_bundle.BundleTests.test_skill_name_and_copied_directory) ... ok
+test_skill_rejects_traversal_and_symlinks (test_bundle.BundleTests.test_skill_rejects_traversal_and_symlinks) ... ok
+test_symlink_is_rejected (test_bundle.BundleTests.test_symlink_is_rejected) ... ok
+test_default_diagnostics_stay_on_stderr (test_bundle.CheckCliTests.test_default_diagnostics_stay_on_stderr) ... ok
+test_json_reports_categories_without_sensitive_text (test_bundle.CheckCliTests.test_json_reports_categories_without_sensitive_text) ... ok
+test_json_success (test_bundle.CheckCliTests.test_json_success) ... ok
+test_unreadable_bundle_still_produces_json (test_bundle.CheckCliTests.test_unreadable_bundle_still_produces_json) ... ok
+test_deterministic_metrics_match_committed_results (test_synthetic_benchmark.SyntheticBenchmarkTests.test_deterministic_metrics_match_committed_results) ... ok
+test_fixture_counts_and_unique_ids (test_synthetic_benchmark.SyntheticBenchmarkTests.test_fixture_counts_and_unique_ids) ... ok
+test_fixtures_contain_no_secrets_or_personal_paths (test_synthetic_benchmark.SyntheticBenchmarkTests.test_fixtures_contain_no_secrets_or_personal_paths) ... ok
+test_harness_and_baseline_expected_properties (test_synthetic_benchmark.SyntheticBenchmarkTests.test_harness_and_baseline_expected_properties) ... ok
+test_negative_mutations_fail_closed_in_harness (test_synthetic_benchmark.SyntheticBenchmarkTests.test_negative_mutations_fail_closed_in_harness) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.587s
+
+OK
