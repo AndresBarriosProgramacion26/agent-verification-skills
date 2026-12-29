@@ -114,3 +114,20 @@ Separately from `benchmarks/synthetic-harness/` (36 cases), `benchmarks/lifecycl
 ### Validation limits
 
 Measured metrics cover exact UTF-8 byte/char/non-ASCII counts, section sums, frontmatter parsing statuses, symlink skips, read-cap overflow, and deterministic gate counts. Token counts (`chars/4`, `bytes/4`, CJK-weighted), resend factors, and context-window shares are modeled estimates only — real BPE tokenizers, live LLM adherence/recall, prompt-cache billing discounts, and OS filesystem limits remain unmeasured.
+
+## Copyable Invariant Templates (`templates/invariants/`)
+
+<!-- 說明為何提供零外部依賴、可單檔複製的靜態不變量範本，以及離線詞法／AST 掃描的驗證邊界。 -->
+`templates/invariants/` ships five standalone, zero-dependency static invariant checkers (`ts-no-type-assertions.mjs`, `ts-pure-core-boundary.mjs`, `py-import-boundary.py`, `py-call-graph-impact.py`, and `run-invariants.mjs`) plus a review checklist (`call-graph-checklist.md`), documented in [the invariant templates guide](docs/INVARIANT_TEMPLATES.md) and tested in `tests/test_invariant_templates.py`.
+
+### Design decisions & rejected alternatives
+
+- **Zero-dependency lexical/AST scanning over mandatory `tsc`/`eslint`/`pyright`/`import-linter` installation**: *Rejected requiring external toolchains in starter templates.* Requiring `node_modules` or third-party Python packages prevents drop-in adoption into clean repositories; starter templates rely purely on Node built-ins and Python `ast` while existing `package.json`/CI linters remain authoritative where configured.
+- **Zero-execution Python AST call-graph & arity inspection over runtime import/tracing**: *Rejected `importlib` execution.* Importing untrusted repository modules executes top-level side effects; `py-call-graph-impact.py` inspects `ast` definitions, call sites, and mock patch strings without importing target code.
+- **Containment-hardened `run-invariants.mjs` (`shell: false`, `node`/`python3` runtime allowlist, symlink rejection)**: Prevents flag-injection (`-e`), arbitrary shell commands, or `../` path escapes in `invariants.json` step definitions.
+- **Source-aware `--config` path resolution**: CLI `--scan-dir`/`--file`/`--diff` flags always resolve relative to `cwd` (with `display_base=cwd` for diff path matching), while config-declared `scanDirs`/`files`/`diffFile` resolve relative to the config file directory.
+
+### Validation limits
+
+- `ts-no-type-assertions.mjs` and `ts-pure-core-boundary.mjs` use comment/string-aware lexical scanning (including ECMAScript `\r`/`\n`/`\u2028`/`\u2029` line terminators, `\uXXXX`/`\u{...}` identifier escape decoding, and control-flow/block regex disambiguation) rather than full TypeScript type checking (`tsc`); `ts-pure-core-boundary.mjs` also strips `?query`/`#hash`, percent-decodes relative/path/`file:`/`node:` specifiers (failing closed on malformed `%`, NUL, or `%5c` traversal), normalizes relative paths before allowlist matching, and enforces forbidden global `require` on local and global-receiver calls when not already reported as `forbidden-import`. All four standalone checkers reject symlinked `--config`, `--diff`, and ancestor directory components (with macOS `/var`/`/tmp`/`/etc` root-prefix exemptions only for non-final segments). Complex cross-file type aliases or runtime dynamic `import()` expressions still require `tsc`/ESLint for complete soundness.
+- `py-import-boundary.py` inspects static `import` / `from ... import` statements (including restricted root module bindings such as `import os.path` under `--allow-module os.path` and forbidden `importlib` imports by default) plus direct or aliased dangerous builtins without parsing dynamic `importlib.import_module(...)` string targets; `py-call-graph-impact.py` inspects static module/re-export definitions, visible call sites, and literal dotted `unittest.mock.patch(...)` / single-string `monkeypatch.setattr("pkg.mod.attr", ...)` mock targets without cross-module runtime dispatch or metaclass evaluation.
