@@ -56,7 +56,7 @@ After comparing pinned versions of Superpowers (`v7.0.1`), BMad Method (`v6.12.4
 
 ## Offline Synthetic Harness Benchmark
 
-A completely offline, deterministic, zero-secret 36-case benchmark (`23` landmines + `13` benign controls, Python stdlib only) compares naive single-pass Bare Agent heuristics against pure-Python replicas of the 3-Piece Harness invariants (ReviewLatch + Compaction Guard + Session Radar):
+A completely offline, deterministic, zero-secret 36-case benchmark (`23` landmines + `13` benign controls, Python stdlib only) compares naive single-pass Bare Agent heuristics against pure-Python replicas of the 3-Piece Harness invariants (ReviewLatch + optional external Compaction Guard handoff + Session Radar):
 
 | System | Landmine Catch Rate | Benign False-Positive Rate | F1 | Median Suite Latency |
 | --- | ---: | ---: | ---: | ---: |
@@ -64,6 +64,35 @@ A completely offline, deterministic, zero-secret 36-case benchmark (`23` landmin
 | **3-Piece Harness** | **23/23 (100.0%)** | **0/13 (0.0%)** | **100.0%** | **0.4995 ms** |
 
 These numbers measure deterministic local verifier logic only — not live LLM inference, token cost, real GitHub merges, or IDE hook execution. See [benchmark usage & portfolio snippet](benchmarks/synthetic-harness/README.md) and the [reproducible report](benchmarks/synthetic-harness/REPORT.md).
+
+## Cross-Harness Lifecycle & AST Mutation Arena
+
+Separately from the 36-case synthetic harness above, an offline stdlib-only stateful multi-turn simulator and AST mutation test harness evaluates the **3 self-built suite repositories** (`Agent Verification Skills` × `Antigravity Session Radar` × `ReviewLatch`) alongside **optional external host handoff interop ([`Compaction Guard`](https://github.com/Riho-He/antigravity-compaction-guard))** across `50` multi-turn lifecycle traces (`34` chaos campaigns + `16` paired benign controls) and `195` single-site AST mutants:
+
+| System | Chaos Catch Rate | Control False-Positive Rate | Behavioral Mismatches | Schema Mismatches | Replay Drift |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Naive Baseline | 0/34 (0.0%) | 3/16 (18.75%) | 2/16 (12.5%) | 0/16 (0.0%) | — |
+| **Hardened 3-Layer Stack** | **34/34 (100.0%)** | **0/16 (0.0%)** | **0/16 (0.0%)** | **0/16 (0.0%)** | **0** |
+
+- **AST Mutation Kill Score**: **195/195 (100.0%)** semantic mutants killed (`chaos_only=90`, `killed_by_both=62`, `control_only=43`; inclusive totals: `killed_by_chaos=152`, `killed_by_control=105`; `0` exception-only, `0` survived).
+- **AST Attribution**: Layer 1 AVS `25/25`, Optional External Interop (Compaction Guard) `34/34`, Layer 2 Session Radar `43/43`, Layer 3 ReviewLatch `93/93`.
+
+These numbers measure deterministic local Python replicas only — not live LLM inference, token cost, real GitHub merges, or IDE hook execution. See [Lifecycle & Mutation Arena Guide](benchmarks/lifecycle-mutation-arena/README.md) and [Latest Arena Report](benchmarks/lifecycle-mutation-arena/REPORT.md).
+
+## Read-Only Token-Tax Analyzer & Layering Benchmark
+
+`scripts/token_tax_audit.py` is a pure-stdlib, read-only analyzer that measures `AGENTS.md` and `SKILL.md` frontmatter footprints (with path redaction, symlink skipping, YAML multiline scalar parsing, UTF-8 CJK divergence, and host read-cap truncation checks). A companion 100% synthetic benchmark in `benchmarks/token-tax/` compares monolithic eager loading against compact-index, surface-only, and obligation-aware layered routing across `1`, `10`, and `30` turns:
+
+| Metric | Monolithic | Obligation-Aware Layered |
+| --- | ---: | ---: |
+| 1-turn total (`1` load) | 26,283 B (`6,080` est. tok) | 5,308 B (`-79.8%`) |
+| 10-turn conservative (`3` loads) | 262,830 B (`60,798` est. tok) | 79,119 B (`-69.9%`) |
+| 30-turn conservative (`6` loads) | 788,490 B (`182,393` est. tok) | 411,618 B (`-47.8%`; once-injected `-92.0%`) |
+| Core & adversarial redlines | — | **12/12** (`0` silent drops) |
+| Cross-cutting semantic obligations | — | **4/4** (vs. `0/4` surface-only) |
+| Single-site fault injections caught | — | **6/6** (`100.0%`) |
+
+These figures separate **measured** byte/char/gate results from **modeled** token (`chars/4`, `bytes/4`, CJK-weighted) and window-headroom estimates; they do not measure real BPE tokenization or live LLM recall. See [Token-Tax Guide](benchmarks/token-tax/README.md) and [Report](benchmarks/token-tax/REPORT.md).
 
 ## Contributing
 

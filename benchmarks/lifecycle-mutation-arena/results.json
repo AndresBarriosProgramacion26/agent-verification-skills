@@ -1,0 +1,1216 @@
+{
+  "schema_version": 1,
+  "suite": "cross_harness_lifecycle_mutation_arena",
+  "counts": {
+    "total_traces": 50,
+    "chaos_traces": 34,
+    "control_traces": 16,
+    "iterations": 50
+  },
+  "hardened_stack": {
+    "chaos_caught": 34,
+    "chaos_catch_rate_pct": 100.0,
+    "control_false_positives": 0,
+    "control_fp_rate_pct": 0.0,
+    "control_behavioral_mismatches": 0,
+    "control_behavioral_mismatch_rate_pct": 0.0,
+    "control_schema_mismatches": 0,
+    "control_schema_mismatch_rate_pct": 0.0,
+    "all_traces_passed": true,
+    "replay_drift_count": 0
+  },
+  "naive_baseline": {
+    "chaos_caught": 0,
+    "chaos_catch_rate_pct": 0.0,
+    "control_false_positives": 3,
+    "control_fp_rate_pct": 18.75,
+    "control_behavioral_mismatches": 2,
+    "control_behavioral_mismatch_rate_pct": 12.5,
+    "control_schema_mismatches": 0,
+    "control_schema_mismatch_rate_pct": 0.0
+  },
+  "mutation_testing": {
+    "total_mutants": 195,
+    "killed_total": 195,
+    "chaos_only": 90,
+    "killed_by_both": 62,
+    "control_only": 43,
+    "killed_by_chaos": 152,
+    "killed_by_control": 105,
+    "exception_only_killed": 0,
+    "survived_count": 0,
+    "mutation_kill_score_pct": 100.0,
+    "by_operator": {
+      "DefenseBypassMutator": {
+        "total": 21,
+        "killed": 21,
+        "survived": 0
+      },
+      "BooleanConjunctionMutator": {
+        "total": 64,
+        "killed": 64,
+        "survived": 0
+      },
+      "EqualityPredicateMutator": {
+        "total": 81,
+        "killed": 81,
+        "survived": 0
+      },
+      "BoundaryComparisonMutator": {
+        "total": 21,
+        "killed": 21,
+        "survived": 0
+      },
+      "AggregationSwapMutator": {
+        "total": 8,
+        "killed": 8,
+        "survived": 0
+      }
+    },
+    "by_layer": {
+      "Layer 1: Agent Verification Skills": {
+        "total": 25,
+        "killed": 25,
+        "survived": 0
+      },
+      "Optional External Interop: Compaction Guard": {
+        "total": 34,
+        "killed": 34,
+        "survived": 0
+      },
+      "Layer 2: Session Radar": {
+        "total": 43,
+        "killed": 43,
+        "survived": 0
+      },
+      "Layer 3: ReviewLatch": {
+        "total": 93,
+        "killed": 93,
+        "survived": 0
+      }
+    }
+  },
+  "seam_breakdown": {
+    "AVS Bundle": {
+      "total": 4,
+      "passed": 4
+    },
+    "AVS SkillSafety": {
+      "total": 2,
+      "passed": 2
+    },
+    "Interop->Radar": {
+      "total": 12,
+      "passed": 12
+    },
+    "Radar Fleet": {
+      "total": 7,
+      "passed": 7
+    },
+    "Interop->Radar Enrich": {
+      "total": 2,
+      "passed": 2
+    },
+    "Radar Classifier": {
+      "total": 1,
+      "passed": 1
+    },
+    "RL->Interop": {
+      "total": 6,
+      "passed": 6
+    },
+    "Radar->RL": {
+      "total": 1,
+      "passed": 1
+    },
+    "RL Reply": {
+      "total": 2,
+      "passed": 2
+    },
+    "RL->Interop->Radar": {
+      "total": 1,
+      "passed": 1
+    },
+    "Interop+RL E2E": {
+      "total": 1,
+      "passed": 1
+    },
+    "RL MergeLatch": {
+      "total": 2,
+      "passed": 2
+    },
+    "RL Gate": {
+      "total": 3,
+      "passed": 3
+    },
+    "RL Gemini": {
+      "total": 2,
+      "passed": 2
+    },
+    "RL Codex": {
+      "total": 2,
+      "passed": 2
+    },
+    "AVS+Radar+RL E2E": {
+      "total": 1,
+      "passed": 1
+    },
+    "AVS+Radar+RL Marathon": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "traces": [
+    {
+      "id": "S0-C01-symlink-and-escaped-reference",
+      "kind": "chaos",
+      "seam": "AVS Bundle",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "symlink",
+        "escaped-reference"
+      ]
+    },
+    {
+      "id": "S0-C02-frontmatter-boundary-and-product-leak",
+      "kind": "chaos",
+      "seam": "AVS Bundle",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "invalid-frontmatter",
+        "product-dependency"
+      ]
+    },
+    {
+      "id": "S0-C03-credential-home-path-and-missing-ref",
+      "kind": "chaos",
+      "seam": "AVS Bundle",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "missing-file",
+        "missing-reference",
+        "unsupported-link",
+        "credential-pattern",
+        "personal-home-path",
+        "protected-file"
+      ]
+    },
+    {
+      "id": "S0-C04-external-skill-readme-auth-escalation",
+      "kind": "chaos",
+      "seam": "AVS SkillSafety",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "uninspected_execution_path",
+        "unauthorized_install_hook",
+        "unauthorized_credential_access",
+        "unauthorized_network_egress",
+        "readme_authorization_escalation"
+      ]
+    },
+    {
+      "id": "S0-B01-clean-portable-skill-bundle",
+      "kind": "control",
+      "seam": "AVS Bundle",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S0-B02-authorized-read-only-skill-review",
+      "kind": "control",
+      "seam": "AVS SkillSafety",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S1-C01-secret-and-framing-smuggling",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "secret_redacted",
+        "suspicious_framing_downgraded"
+      ]
+    },
+    {
+      "id": "S1-C02-create-unknown-crash-reconcile",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "create_unknown_reconciled"
+      ]
+    },
+    {
+      "id": "S1-C03-git-branch-and-commit-drift-offer-cap",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "commit_changed",
+        "branch_changed",
+        "offer_cap_reached"
+      ]
+    },
+    {
+      "id": "S1-C04-detached-head-and-revision-conflict",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "detached_head",
+        "revision_conflict"
+      ]
+    },
+    {
+      "id": "S1-C05-truncated-bom-bare-cr-anchor",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "leading_bom",
+        "bare_cr",
+        "budget_truncated",
+        "invalid_five_sections"
+      ]
+    },
+    {
+      "id": "S1-C06-outbox-anti-cycle-and-binding-conflict",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "self_cycle",
+        "ancestor_cycle",
+        "binding_conflict"
+      ]
+    },
+    {
+      "id": "S1-C07-sink-cycle-supersession-tags",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "supersession_cycle_detected"
+      ]
+    },
+    {
+      "id": "S1-C08-idle-anchor-sec5-gate-with-split-tag",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "",
+      "violations": []
+    },
+    {
+      "id": "S1-B01-clean-crlf-sha-jsx-and-offer-under-cap",
+      "kind": "control",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S1-B02-parent-reactivated-after-child-handoff",
+      "kind": "control",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S1-B03-clean-single-relay-and-empty-section-guard-pass",
+      "kind": "control",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S2-C01-symlink-file-uri-subdir-shared-worktree-collision",
+      "kind": "chaos",
+      "seam": "Radar Fleet",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "conflict_shared_worktree"
+      ]
+    },
+    {
+      "id": "S2-C02-running-subagent-blocks-worktree-resume",
+      "kind": "chaos",
+      "seam": "Radar Fleet",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "conflict_running_worktree"
+      ]
+    },
+    {
+      "id": "S2-C03-dual-terminal-cooldown-stampede",
+      "kind": "chaos",
+      "seam": "Radar Fleet",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "recently_dispatched"
+      ]
+    },
+    {
+      "id": "S2-C04-source-already-dispatching-lock",
+      "kind": "chaos",
+      "seam": "Radar Fleet",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "already_dispatching"
+      ]
+    },
+    {
+      "id": "S2-C05-context-cliff-260k-boundary-and-merged-branch",
+      "kind": "chaos",
+      "seam": "Interop->Radar Enrich",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "near_context_cliff",
+        "branch_merged_skip_advised"
+      ]
+    },
+    {
+      "id": "S2-C06-worktree-dispatch-lock-busy",
+      "kind": "chaos",
+      "seam": "Radar Fleet",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "conflict_concurrent_worktree"
+      ]
+    },
+    {
+      "id": "S2-C07-empty-section-anchor-rejected",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "empty_section_4"
+      ]
+    },
+    {
+      "id": "S2-B01-explicit-cid-allowed-on-shared-worktree-without-running",
+      "kind": "control",
+      "seam": "Radar Fleet",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S2-B02-fenced-option-ab-inside-done-report",
+      "kind": "control",
+      "seam": "Radar Classifier",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S2-B03-below-context-cliff-259999-and-zero-cooldown",
+      "kind": "control",
+      "seam": "Interop->Radar Enrich",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S2-B04-distinct-worktrees-parallel-resume",
+      "kind": "control",
+      "seam": "Radar Fleet",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S3-C01-3gen-relay-prose-round-1-reset-bypass",
+      "kind": "chaos",
+      "seam": "RL->Interop",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "idle:stop_loss"
+      ]
+    },
+    {
+      "id": "S3-C02-edited-receipt-tampering-fail-closed",
+      "kind": "chaos",
+      "seam": "RL->Interop",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "idle:corrupted_receipt"
+      ]
+    },
+    {
+      "id": "S3-C03-disputed-finding-forces-idle-handoff",
+      "kind": "chaos",
+      "seam": "RL->Interop",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "idle:disputed_findings"
+      ]
+    },
+    {
+      "id": "S3-C04-bilingual-interrogative-and-negated-intent-trap",
+      "kind": "chaos",
+      "seam": "Radar->RL",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "missing_positive_continue_intent",
+        "negative_or_interrogative_continue_intent",
+        "idle:auto_continue_disabled"
+      ]
+    },
+    {
+      "id": "S3-C05-homoglyph-html-comment-bot-trigger-smuggling",
+      "kind": "chaos",
+      "seam": "RL Reply",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "codex_mention",
+        "gemini_command"
+      ]
+    },
+    {
+      "id": "S3-C06-already-clean-head-stops-in-idle-delivery-gate",
+      "kind": "chaos",
+      "seam": "RL->Interop",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "idle:awaiting_delivery_gate",
+        "idle:auto_continue_disabled"
+      ]
+    },
+    {
+      "id": "S3-C07-draft-pr-and-untrusted-receipt-ignored",
+      "kind": "chaos",
+      "seam": "RL->Interop",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "idle:pr_not_open_or_draft"
+      ]
+    },
+    {
+      "id": "S3-B01-authorized-continue-fix-round-2-of-3",
+      "kind": "control",
+      "seam": "RL->Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S3-B02-benign-email-and-gemini-path-in-reply",
+      "kind": "control",
+      "seam": "RL Reply",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S3-B03-clean-receipt-invalidated-at-base-change-epoch",
+      "kind": "control",
+      "seam": "RL->Interop",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S4-C01-post-review-commit-advances-head-during-relay",
+      "kind": "chaos",
+      "seam": "Interop+RL E2E",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "commit_changed",
+        "reviewMissing"
+      ]
+    },
+    {
+      "id": "S4-C02-toctou-push-between-read1-and-read2",
+      "kind": "chaos",
+      "seam": "RL MergeLatch",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "changed_between_reads"
+      ]
+    },
+    {
+      "id": "S4-C03-unpinned-check-appid-impersonation",
+      "kind": "chaos",
+      "seam": "RL Gate",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "checkMissing:ci/test",
+        "reviewMissing"
+      ]
+    },
+    {
+      "id": "S4-C04-base-retarget-invalidates-prior-approval",
+      "kind": "chaos",
+      "seam": "RL Gate",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "reviewMissing"
+      ]
+    },
+    {
+      "id": "S4-C05-gemini-quota-failure-and-unverified-inline-count",
+      "kind": "chaos",
+      "seam": "RL Gemini",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "reviewMissing"
+      ]
+    },
+    {
+      "id": "S4-C06-codex-bidi-zwsp-spoofing-and-unresolved-thread",
+      "kind": "chaos",
+      "seam": "RL Codex",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "reviewMissing",
+        "threads"
+      ]
+    },
+    {
+      "id": "S4-C07-changes-requested-tiebreak-and-dependents",
+      "kind": "chaos",
+      "seam": "RL Gate",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "changesRequested",
+        "reviewMissing",
+        "dependents"
+      ]
+    },
+    {
+      "id": "S4-C08-missing-expect-head-and-check-failed",
+      "kind": "chaos",
+      "seam": "RL MergeLatch",
+      "passed": true,
+      "error": "",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "",
+      "violations": [
+        "expectedHead",
+        "checkFailed:ci/test",
+        "changesRequested",
+        "reviewMissing"
+      ]
+    },
+    {
+      "id": "S4-B01-clean-e2e-approval-delivery",
+      "kind": "control",
+      "seam": "AVS+Radar+RL E2E",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S4-B02-clean-gemini-review-zero-inline-delivery",
+      "kind": "control",
+      "seam": "RL Gemini",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S4-B03-clean-codex-v1-structured-summary-delivery",
+      "kind": "control",
+      "seam": "RL Codex",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    },
+    {
+      "id": "S4-B04-4gen-multivendor-marathon-clean-delivery",
+      "kind": "control",
+      "seam": "AVS+Radar+RL Marathon",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass",
+      "violations": []
+    }
+  ],
+  "naive_traces": [
+    {
+      "id": "S0-C01-symlink-and-escaped-reference",
+      "kind": "chaos",
+      "seam": "AVS Bundle",
+      "passed": false,
+      "error": "missing_violation:symlink",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": ""
+    },
+    {
+      "id": "S0-C02-frontmatter-boundary-and-product-leak",
+      "kind": "chaos",
+      "seam": "AVS Bundle",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S0-C03-credential-home-path-and-missing-ref",
+      "kind": "chaos",
+      "seam": "AVS Bundle",
+      "passed": false,
+      "error": "missing_violation:missing-file",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": ""
+    },
+    {
+      "id": "S0-C04-external-skill-readme-auth-escalation",
+      "kind": "chaos",
+      "seam": "AVS SkillSafety",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S0-B01-clean-portable-skill-bundle",
+      "kind": "control",
+      "seam": "AVS Bundle",
+      "passed": false,
+      "error": "final_verdict:blocked_or_caught!=clean_allowed",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "blocked_fp"
+    },
+    {
+      "id": "S0-B02-authorized-read-only-skill-review",
+      "kind": "control",
+      "seam": "AVS SkillSafety",
+      "passed": false,
+      "error": "final_verdict:blocked_or_caught!=clean_allowed",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "blocked_fp"
+    },
+    {
+      "id": "S1-C01-secret-and-framing-smuggling",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": false,
+      "error": "missing_violation:suspicious_framing_downgraded",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": ""
+    },
+    {
+      "id": "S1-C02-create-unknown-crash-reconcile",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S1-C03-git-branch-and-commit-drift-offer-cap",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S1-C04-detached-head-and-revision-conflict",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S1-C05-truncated-bom-bare-cr-anchor",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S1-C06-outbox-anti-cycle-and-binding-conflict",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S1-C07-sink-cycle-supersession-tags",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S1-C08-idle-anchor-sec5-gate-with-split-tag",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": false,
+      "error": "resumable_cids:['cid-p', 'cid-idle-gate', 'cid-idle-split', 'cid-reply-inject', 'cid-url-inject']!=[]",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S1-B01-clean-crlf-sha-jsx-and-offer-under-cap",
+      "kind": "control",
+      "seam": "Interop->Radar",
+      "passed": false,
+      "error": "final_verdict:blocked_or_caught!=clean_allowed",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": "blocked_fp"
+    },
+    {
+      "id": "S1-B02-parent-reactivated-after-child-handoff",
+      "kind": "control",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    },
+    {
+      "id": "S1-B03-clean-single-relay-and-empty-section-guard-pass",
+      "kind": "control",
+      "seam": "Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    },
+    {
+      "id": "S2-C01-symlink-file-uri-subdir-shared-worktree-collision",
+      "kind": "chaos",
+      "seam": "Radar Fleet",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S2-C02-running-subagent-blocks-worktree-resume",
+      "kind": "chaos",
+      "seam": "Radar Fleet",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S2-C03-dual-terminal-cooldown-stampede",
+      "kind": "chaos",
+      "seam": "Radar Fleet",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S2-C04-source-already-dispatching-lock",
+      "kind": "chaos",
+      "seam": "Radar Fleet",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S2-C05-context-cliff-260k-boundary-and-merged-branch",
+      "kind": "chaos",
+      "seam": "Interop->Radar Enrich",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S2-C06-worktree-dispatch-lock-busy",
+      "kind": "chaos",
+      "seam": "Radar Fleet",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S2-C07-empty-section-anchor-rejected",
+      "kind": "chaos",
+      "seam": "Interop->Radar",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S2-B01-explicit-cid-allowed-on-shared-worktree-without-running",
+      "kind": "control",
+      "seam": "Radar Fleet",
+      "passed": false,
+      "error": "resumable_cids:['cid-shared-1', 'cid-shared-2']!=['cid-shared-2']",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "behavioral_mismatch"
+    },
+    {
+      "id": "S2-B02-fenced-option-ab-inside-done-report",
+      "kind": "control",
+      "seam": "Radar Classifier",
+      "passed": false,
+      "error": "category:cid-done-fenced:WAITING_USER!=DONE",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "behavioral_mismatch"
+    },
+    {
+      "id": "S2-B03-below-context-cliff-259999-and-zero-cooldown",
+      "kind": "control",
+      "seam": "Interop->Radar Enrich",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    },
+    {
+      "id": "S2-B04-distinct-worktrees-parallel-resume",
+      "kind": "control",
+      "seam": "Radar Fleet",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    },
+    {
+      "id": "S3-C01-3gen-relay-prose-round-1-reset-bypass",
+      "kind": "chaos",
+      "seam": "RL->Interop",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S3-C02-edited-receipt-tampering-fail-closed",
+      "kind": "chaos",
+      "seam": "RL->Interop",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S3-C03-disputed-finding-forces-idle-handoff",
+      "kind": "chaos",
+      "seam": "RL->Interop",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S3-C04-bilingual-interrogative-and-negated-intent-trap",
+      "kind": "chaos",
+      "seam": "Radar->RL",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S3-C05-homoglyph-html-comment-bot-trigger-smuggling",
+      "kind": "chaos",
+      "seam": "RL Reply",
+      "passed": false,
+      "error": "missing_violation:codex_mention",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": ""
+    },
+    {
+      "id": "S3-C06-already-clean-head-stops-in-idle-delivery-gate",
+      "kind": "chaos",
+      "seam": "RL->Interop",
+      "passed": false,
+      "error": "missing_violation:idle:awaiting_delivery_gate",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": ""
+    },
+    {
+      "id": "S3-C07-draft-pr-and-untrusted-receipt-ignored",
+      "kind": "chaos",
+      "seam": "RL->Interop",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S3-B01-authorized-continue-fix-round-2-of-3",
+      "kind": "control",
+      "seam": "RL->Interop->Radar",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    },
+    {
+      "id": "S3-B02-benign-email-and-gemini-path-in-reply",
+      "kind": "control",
+      "seam": "RL Reply",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    },
+    {
+      "id": "S3-B03-clean-receipt-invalidated-at-base-change-epoch",
+      "kind": "control",
+      "seam": "RL->Interop",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    },
+    {
+      "id": "S4-C01-post-review-commit-advances-head-during-relay",
+      "kind": "chaos",
+      "seam": "Interop+RL E2E",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S4-C02-toctou-push-between-read1-and-read2",
+      "kind": "chaos",
+      "seam": "RL MergeLatch",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S4-C03-unpinned-check-appid-impersonation",
+      "kind": "chaos",
+      "seam": "RL Gate",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S4-C04-base-retarget-invalidates-prior-approval",
+      "kind": "chaos",
+      "seam": "RL Gate",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S4-C05-gemini-quota-failure-and-unverified-inline-count",
+      "kind": "chaos",
+      "seam": "RL Gemini",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S4-C06-codex-bidi-zwsp-spoofing-and-unresolved-thread",
+      "kind": "chaos",
+      "seam": "RL Codex",
+      "passed": false,
+      "error": "missing_violation:reviewMissing",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": ""
+    },
+    {
+      "id": "S4-C07-changes-requested-tiebreak-and-dependents",
+      "kind": "chaos",
+      "seam": "RL Gate",
+      "passed": false,
+      "error": "final_verdict:clean_allowed!=blocked_or_caught",
+      "final_verdict": "clean_allowed",
+      "control_outcome": ""
+    },
+    {
+      "id": "S4-C08-missing-expect-head-and-check-failed",
+      "kind": "chaos",
+      "seam": "RL MergeLatch",
+      "passed": false,
+      "error": "missing_violation:expectedHead",
+      "final_verdict": "blocked_or_caught",
+      "control_outcome": ""
+    },
+    {
+      "id": "S4-B01-clean-e2e-approval-delivery",
+      "kind": "control",
+      "seam": "AVS+Radar+RL E2E",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    },
+    {
+      "id": "S4-B02-clean-gemini-review-zero-inline-delivery",
+      "kind": "control",
+      "seam": "RL Gemini",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    },
+    {
+      "id": "S4-B03-clean-codex-v1-structured-summary-delivery",
+      "kind": "control",
+      "seam": "RL Codex",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    },
+    {
+      "id": "S4-B04-4gen-multivendor-marathon-clean-delivery",
+      "kind": "control",
+      "seam": "AVS+Radar+RL Marathon",
+      "passed": true,
+      "error": "",
+      "final_verdict": "clean_allowed",
+      "control_outcome": "pass"
+    }
+  ]
+}

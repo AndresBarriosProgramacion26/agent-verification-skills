@@ -34,7 +34,7 @@ class BundleTests(unittest.TestCase):
             (skill / ".env").write_text("synthetic")
             result = self.run_skill(skill, "--json")
             self.assertEqual(result.returncode, 1)
-            self.assertEqual(json.loads(result.stdout)["errors"], [{"path": ".env", "category": "protected-file"}])
+            self.assertEqual(json.loads(result.stdout)["errors"], [{"path": "awm-onboarding/.env", "category": "protected-file"}])
             self.assertNotIn(directory, result.stdout)
 
     def test_skill_rejects_traversal_and_symlinks(self):
@@ -209,7 +209,8 @@ class BundleTests(unittest.TestCase):
                 "assets/fake.png: unexpected-binary",
                 "assets/UPPER.PNG: unexpected-binary",
                 "assets/sub/nested.png: unexpected-binary",
-                "skills/sample/image.png: unexpected-binary",
+                # validate_skill 已統一輸出相對於 skills/ 的路徑，並由 validate_repository 跳過重複掃描。
+                "sample/image.png: unexpected-binary",
                 "image.png: unexpected-binary",
             ])
 
